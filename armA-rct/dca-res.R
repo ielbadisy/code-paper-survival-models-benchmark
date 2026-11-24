@@ -3,16 +3,13 @@
 # optimal rule 1{b > delta} (headroom). Averaged over the four hazard shapes.
 # In: results/dca_raw.rds (dca-run.R). Out: results/figures_v2_90reps/figD_dca.{pdf,png}, dca_data.csv
 # Run from armA-rct/:  Rscript dca-res.R
-suppressMessages(library(ggplot2))
+source("../R/res-utils.R")
 OUT <- "results/figures_v2_90reps"
 COX <- c("coxph", "cox_spec", "glmnet", "coxboost", "rpsurv", "rpsurv_tve")
 LAB <- c(optimal = "Optimal rule (headroom)", coxph = "Cox PH", cox_spec = "Cox, true form",
          glmnet = "Ridge/lasso Cox",
          bart = "BART", rpsurv_tve = "Royston-Parmar TVE", rsf = "Random survival forest")
 SCOL <- setNames(c("black", "grey30", "#67A9CF", "#2166AC", "#D6604D", "#053061", "#B2182B"), LAB)
-th <- theme_minimal(base_size = 10) +
-  theme(panel.grid.minor = element_blank(), legend.position = "bottom", strip.text = element_text(face = "bold"),
-        plot.title = element_text(face = "bold", size = 11), plot.title.position = "plot")
 
 r <- readRDS("results/dca_raw.rds"); r$delta <- as.integer(sub("gain_", "", r$metric))
 by <- c("dataset", "hazard", "beta_trt", "learner", "delta")
@@ -36,6 +33,6 @@ f <- ggplot(a, aes(delta, 100 * value, group = learner)) + geom_hline(yintercept
   scale_colour_manual(values = SCOL, name = NULL) + scale_fill_manual(values = SCOL, guide = "none") +
   scale_linetype_manual(values = setNames(c(2, rep(1, 6)), LAB), name = NULL) +
   labs(x = expression("Cost of treatment " * delta * ", survival points at " * t^"*"),
-       y = "Gain over treat-all / treat-none (points)") + th + guides(colour = guide_legend(nrow = 2))
-ggsave(file.path(OUT, "figD_dca.pdf"), f, width = 9, height = 6)
-ggsave(file.path(OUT, "figD_dca.png"), f, width = 9, height = 6, dpi = 200, bg = "white")
+       y = "Gain over the better of\ntreat-all and treat-none (points)") + th +
+  guides(colour = guide_legend(nrow = 2))
+save(f, "figD_dca", 6.5, 5)

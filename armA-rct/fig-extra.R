@@ -36,14 +36,14 @@ hl <- function(v, tt) ggplot(hd, aes(col, model, fill = pmax(pmin(.data[[v]], L)
   geom_tile(colour = "white", linewidth = 0.3) + facet_grid(~ block, scales = "free_x", space = "free_x") +
   scale_fill_gradient2(low = "#2166AC", mid = "white", high = "#B2182B", limits = c(-L, L),
                        name = "Difference from Cox PH (blue = better, capped at \u00b10.04)  ",
-                       guide = guide_colourbar(barwidth = unit(6, "cm"), title.vjust = 0.8)) +
+                       guide = guide_colourbar(barwidth = unit(4, "cm"), title.vjust = 0.8)) +
   labs(x = NULL, y = NULL, title = tt) + th +
   theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5, size = 7), panel.grid = element_blank(),
         strip.text = element_text(size = 7.5), panel.spacing = unit(2, "pt"),
         axis.text.y = element_text(colour = FAM_COL[as.integer(fam(ord))]))
 fH <- hl("mae_true_d", "A") /
   hl("benefit_rmse_d", "B") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
-save(fH, "figH_heatmap", 11, 7.5)
+save(fH, "figH_heatmap", 6.5, 7.5)
 
 # ---- Nested loop plot: 144 base cells ------------------------------------------------------
 b <- cm[cm$stress == "none", ]
@@ -72,7 +72,7 @@ nl <- function(v, yl, tt) {
                                                beta_trt = "Log HR: 0, -0.4, 0.8", cens = "Censoring: 30%, 60%",
                                                n = "n: 100, 200, 400")[f]),
               inherit.aes = FALSE, hjust = 1, vjust = 0.2, size = 2.4) +
-    scale_colour_manual(values = SCOL, name = NULL) + scale_x_continuous(expand = expansion(add = c(28, 1))) +
+    scale_colour_manual(values = SCOL, name = NULL) + scale_x_continuous(expand = expansion(add = c(48, 1))) +
     scale_y_continuous(breaks = function(l) pretty(c(0, l[2]))) +
     labs(x = "Scenario (144 base scenarios, nested as in the steps below the curves)", y = yl, title = tt) + th +
     theme(axis.text.x = element_blank(), panel.grid.major.x = element_blank())
@@ -80,4 +80,4 @@ nl <- function(v, yl, tt) {
 fN <- nl("mae_true", "Mean error against the truth", "A") /
   nl("benefit_rmse", "Benefit RMSE", "B") + plot_layout(guides = "collect") &
   theme(legend.position = "bottom")
-save(fN, "figN_nested_loop", 11, 9)
+save(fN, "figN_nested_loop", 6.5, 7.5)

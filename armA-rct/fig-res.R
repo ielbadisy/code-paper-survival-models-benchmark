@@ -56,8 +56,7 @@ f1 <- ggplot(p1d, aes(factor(n), mae_true, group = model, colour = family)) +
   geom_line(linewidth = 0.7) + geom_point(size = 1.6) +
   geom_errorbar(aes(ymin = mae_true - Z95 * mae_true_mcse, ymax = mae_true + Z95 * mae_true_mcse), width = 0.15) +
   facet_wrap(~ model, nrow = 3) + scale_colour_manual(values = FAM_COL, name = NULL) +
-  labs(x = "Training trial size n", y = "Difference in mean |S_hat - S_true| vs Cox PH\n(below 0 = more accurate)",
-       title = "Flexible learners help only in small trials; their edge vanishes or reverses by n = 400") + th
+  labs(x = "Training trial size n", y = "Difference in mean |S_hat - S_true| vs Cox PH\n(below 0 = more accurate)") + th
 save(f1, "fig1_accuracy_by_n", 9, 6.5)
 
 # ---- Fig 2: learner x metric biplot, rank agreement per cell ----------------
@@ -93,7 +92,7 @@ f2a <- ggplot() + geom_hline(yintercept = 0, colour = "grey85") + geom_vline(xin
   scale_x_continuous(expand = expansion(mult = c(0.12, 0.05))) +
   scale_linetype_manual(values = c(Benefit = 1, Prediction = 2), name = NULL) + coord_equal() +
   labs(x = sprintf("Axis 1 (%.0f%%)", 100 * ve[1]), y = sprintf("Axis 2 (%.0f%%)", 100 * ve[2]),
-       title = "A. Prediction and benefit measures point in different directions") + th
+       title = "A") + th
 pb <- rd("pred_vs_benefit_rank_cor.csv"); pb <- pb[is_core(pb) | pb$stress != "none", ]
 write.csv(aggregate(rho_rmse ~ beta_trt + stress, pb, median), file.path(OUT, "fig2b_medians.csv"),
           row.names = FALSE)
@@ -106,7 +105,7 @@ f2b <- ggplot(pb, aes(scenario, rho_rmse)) + geom_hline(yintercept = 0, linewidt
   scale_colour_manual(values = c(pbc = "#1B9E77", prostate = "#7570B3"), labels = c("PBC", "Prostate"),
                       name = NULL) +
   labs(x = NULL, y = "Spearman rho across the 14 learners\n(prediction rank vs benefit rank, per scenario)",
-       title = "B. Agreement is weakest when the average effect is null") +
+       title = "B") +
   th + theme(axis.text.x = element_text(angle = 25, hjust = 1))
 save(f2a + f2b + plot_layout(widths = c(1.5, 1)), "fig2_prediction_vs_benefit", 12, 6.5)
 
@@ -131,9 +130,9 @@ g3 <- function(y, yl, tt) ggplot(s3, aes(hazard, .data[[y]], colour = metric, gr
                     ymax = .data[[y]] + Z95 * .data[[paste0(y, "_mcse")]]), width = 0.2, position = dg) +
   scale_colour_manual(values = MCOL, name = "Selection metric") +
   labs(x = "Baseline hazard shape", y = yl, title = tt) + th
-f3 <- g3("rho", "Spearman rho with true accuracy", "A. Does the metric rank learners like the truth?") +
+f3 <- g3("rho", "Spearman rho with true accuracy", "A") +
   g3("mae_loss", "Excess error of the picked learner\nvs the truly best one",
-     "B. Cost of picking by this metric") +
+     "B") +
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
 save(f3, "fig3_model_selection", 10, 4.4)
 
@@ -152,8 +151,7 @@ f4 <- ggplot(p4, aes(benefit_rmse, model, colour = family)) + geom_vline(xinterc
   geom_errorbar(aes(xmin = benefit_rmse - Z95 * benefit_rmse_mcse, xmax = benefit_rmse + Z95 * benefit_rmse_mcse),
                 width = 0, orientation = "y") + geom_point(size = 2) + facet_wrap(~ stress, nrow = 1) +
   scale_colour_manual(values = FAM_COL, name = NULL) +
-  labs(x = "Difference in benefit RMSE vs Cox PH (left = better)", y = NULL,
-       title = "Benefit gains come from modelling the treatment effect, not from generic flexibility") + th
+  labs(x = "Difference in benefit RMSE vs Cox PH (left = better)", y = NULL) + th
 save(f4, "fig4_stress_benefit", 11, 4.8)
 
 # ---- Fig 5: treatment rules -------------------------------------------------
@@ -176,7 +174,7 @@ f5 <- ggplot(p5, aes(policy_gain * 100, model, colour = family)) + geom_vline(xi
   geom_point(size = 2) + facet_wrap(~ effect, nrow = 1) + scale_colour_manual(values = FAM_COL, name = NULL) +
   labs(x = paste("Gain of the rule over the better of treat-all and treat-none (points of survival at t*)",
                  "Dashed line: headroom, the largest gain any rule can have", sep = "\n"),
-       y = NULL, title = "Treatment rules in the prostate trial: gains stay far below the headroom") + th
+       y = NULL) + th
 save(f5, "fig5_policy", 10, 4.6)
 
 # ---- Table 2: selection metrics, core (+ crossing hazards) and full design ----

@@ -55,9 +55,9 @@ f1 <- ggplot(p1d, aes(factor(n), mae_true, group = model, colour = family)) +
   geom_hline(yintercept = 0, linewidth = 0.4) +
   geom_line(linewidth = 0.7) + geom_point(size = 1.6) +
   geom_errorbar(aes(ymin = mae_true - Z95 * mae_true_mcse, ymax = mae_true + Z95 * mae_true_mcse), width = 0.15) +
-  facet_wrap(~ model, nrow = 3) + scale_colour_manual(values = FAM_COL, name = NULL) +
+  facet_wrap(~ model, ncol = 5, labeller = WL) + scale_colour_manual(values = FAM_COL, name = NULL) +
   labs(x = "Training trial size n", y = "Difference in mean |S_hat - S_true| vs Cox PH\n(below 0 = more accurate)") + th
-save(f1, "fig1_accuracy_by_n", 9, 6.5)
+save(f1, "fig1_accuracy_by_n", 6.5, 5.6)
 
 # ---- Fig 2: learner x metric biplot, rank agreement per cell ----------------
 # metrics sign-flipped so every arrow points to better performance
@@ -85,8 +85,8 @@ f2a <- ggplot() + geom_hline(yintercept = 0, colour = "grey85") + geom_vline(xin
                arrow = arrow(length = unit(5, "pt"))) +
   geom_point(data = sc, aes(PC1, PC2, colour = family), size = 2.4) +
   # one repel layer for learner and measure labels so they avoid each other
-  ggrepel::geom_text_repel(data = tx, aes(x, y, label = label), colour = tx$col, size = 2.8, seed = 1,
-                           box.padding = 0.35, min.segment.length = 0.3, segment.colour = "grey70",
+  ggrepel::geom_text_repel(data = tx, aes(x, y, label = label), colour = tx$col, size = 2.5, seed = 1,
+                           force = 4, box.padding = 0.4, min.segment.length = 0.2, segment.colour = "grey70",
                            max.overlaps = Inf) +
   scale_colour_manual(values = FAM_COL, name = NULL) +
   scale_x_continuous(expand = expansion(mult = c(0.12, 0.05))) +
@@ -107,7 +107,7 @@ f2b <- ggplot(pb, aes(scenario, rho_rmse)) + geom_hline(yintercept = 0, linewidt
   labs(x = NULL, y = "Spearman rho across the 14 learners\n(prediction rank vs benefit rank, per scenario)",
        title = "B") +
   th + theme(axis.text.x = element_text(angle = 25, hjust = 1))
-save(f2a + f2b + plot_layout(widths = c(1.5, 1)), "fig2_prediction_vs_benefit", 12, 6.5)
+save(f2a / f2b + plot_layout(heights = c(1.6, 1)), "fig2_prediction_vs_benefit", 6.5, 8.6)
 
 # ---- Fig 3: model selection by data metric ---------------------------------
 sr <- rd("selection_raw.csv")
@@ -129,12 +129,13 @@ g3 <- function(y, yl, tt) ggplot(s3, aes(hazard, .data[[y]], colour = metric, gr
   geom_errorbar(aes(ymin = .data[[y]] - Z95 * .data[[paste0(y, "_mcse")]],
                     ymax = .data[[y]] + Z95 * .data[[paste0(y, "_mcse")]]), width = 0.2, position = dg) +
   scale_colour_manual(values = MCOL, name = "Selection metric") +
+  scale_x_discrete(labels = function(x) sub(" (", "\n(", x, fixed = TRUE)) +
   labs(x = "Baseline hazard shape", y = yl, title = tt) + th
 f3 <- g3("rho", "Spearman rho with true accuracy", "A") +
   g3("mae_loss", "Excess error of the picked learner\nvs the truly best one",
      "B") +
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
-save(f3, "fig3_model_selection", 10, 4.4)
+save(f3, "fig3_model_selection", 6.5, 3.6)
 
 # ---- Fig 4: robustness under stress (benefit RMSE vs Cox PH) ---------------
 # base = the 4 scenarios the stressors are layered on (n 200, 30% cens, beta -0.4, const/crossing)
@@ -150,9 +151,10 @@ p4$model <- factor(lab(p4$learner), rev(o4)); p4$family <- fam(p4$learner)
 f4 <- ggplot(p4, aes(benefit_rmse, model, colour = family)) + geom_vline(xintercept = 0, linewidth = 0.4) +
   geom_errorbar(aes(xmin = benefit_rmse - Z95 * benefit_rmse_mcse, xmax = benefit_rmse + Z95 * benefit_rmse_mcse),
                 width = 0, orientation = "y") + geom_point(size = 2) + facet_wrap(~ stress, nrow = 1) +
+  scale_x_continuous(breaks = scales::breaks_pretty(3)) +
   scale_colour_manual(values = FAM_COL, name = NULL) +
   labs(x = "Difference in benefit RMSE vs Cox PH (left = better)", y = NULL) + th
-save(f4, "fig4_stress_benefit", 11, 4.8)
+save(f4, "fig4_stress_benefit", 6.5, 4.2)
 
 # ---- Fig 5: treatment rules -------------------------------------------------
 # prostate core scenarios only: in PBC the headroom is zero (Appendix A)
@@ -175,7 +177,7 @@ f5 <- ggplot(p5, aes(policy_gain * 100, model, colour = family)) + geom_vline(xi
   labs(x = paste("Gain of the rule over the better of treat-all and treat-none (points of survival at t*)",
                  "Dashed line: headroom, the largest gain any rule can have", sep = "\n"),
        y = NULL) + th
-save(f5, "fig5_policy", 10, 4.6)
+save(f5, "fig5_policy", 6.5, 4)
 
 # ---- Table 2: selection metrics, core (+ crossing hazards) and full design ----
 tab2 <- function(S) {

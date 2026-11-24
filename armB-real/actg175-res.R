@@ -30,14 +30,14 @@ rk <- within(tb, { r_ibs <- rank(ibs); r_c <- rank(-cindex); r_ben <- rank(-bene
 rk$model <- lab(rk$learner); rk$family <- fam(rk$learner)
 sc <- function(x, y, xl, yl, tt) ggplot(rk, aes(.data[[x]], .data[[y]], colour = family)) +
   geom_abline(slope = 1, intercept = 0, linetype = 2, colour = "grey60") + geom_point(size = 2.6) +
-  ggrepel::geom_text_repel(aes(label = model), size = 2.9, show.legend = FALSE, seed = 1) +
+  ggrepel::geom_text_repel(aes(label = model), size = 2.5, show.legend = FALSE, seed = 1) +
   scale_colour_manual(values = FAM_COL, name = NULL) + coord_equal(xlim = c(1, 14), ylim = c(1, 14)) +
   labs(x = xl, y = yl, title = tt) + th
 f7 <- sc("r_ibs", "r_c", "Rank by IBS (1 = best)", "Rank by Harrell C", "A") +
   sc("r_ibs", "r_ben", "Rank by IBS (1 = best)",
      "Rank by observed benefit spread\n(top minus bottom quintile)", "B") +
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
-save(f7, "fig7_actg175_metrics", 11, 5.6)
+save(f7, "fig7_actg175_metrics", 6.5, 4)
 
 # ---- calibration curves: bin means averaged over splits, 10-90% band -------
 cal <- function(px) {
@@ -54,19 +54,20 @@ f8 <- ggplot(cs, aes(pred, obs, colour = family, fill = family)) +
   geom_abline(slope = 1, intercept = 0, colour = "grey50", linetype = 2) +
   geom_ribbon(aes(ymin = lo, ymax = hi), alpha = 0.15, colour = NA) + geom_line(linewidth = 0.7) +
     geom_point(size = 1.3) +
-  facet_wrap(~ model, nrow = 3) + scale_colour_manual(values = FAM_COL, name = NULL) +
+  facet_wrap(~ model, ncol = 5, labeller = WL) + scale_colour_manual(values = FAM_COL, name = NULL) +
   scale_fill_manual(values = FAM_COL, name = NULL) + coord_equal(xlim = c(0.4, 1), ylim = c(0.4, 1)) +
   labs(x = "Predicted event-free survival at 2 years (decile mean)",
        y = "Observed (Kaplan-Meier) in held-out third") + th
-save(f8, "fig8_actg175_calibration", 10, 7)
+save(f8, "fig8_actg175_calibration", 6.5, 6.4)
 
 cb <- cal("calB")
 f9 <- ggplot(cb, aes(pred * 100, obs * 100, colour = family, fill = family)) +
   geom_abline(slope = 1, intercept = 0, colour = "grey50", linetype = 2) + geom_hline(yintercept = 0,
     linewidth = 0.3) +
   geom_ribbon(aes(ymin = lo * 100, ymax = hi * 100), alpha = 0.15, colour = NA) + geom_line(linewidth = 0.7) +
-  geom_point(size = 1.3) + facet_wrap(~ model, nrow = 3) + scale_colour_manual(values = FAM_COL, name = NULL) +
+  geom_point(size = 1.3) + facet_wrap(~ model, ncol = 5, labeller = WL) +
+  scale_colour_manual(values = FAM_COL, name = NULL) +
   scale_fill_manual(values = FAM_COL, name = NULL) +
   labs(x = "Predicted benefit of ZDV + ddI at 2 years (quintile mean, points)",
        y = "Observed benefit (KM difference, points)") + th
-save(f9, "fig9_actg175_benefit_calibration", 10, 7)
+save(f9, "fig9_actg175_benefit_calibration", 6.5, 6)

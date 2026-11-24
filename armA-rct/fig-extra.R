@@ -41,8 +41,8 @@ hl <- function(v, tt) ggplot(hd, aes(col, model, fill = pmax(pmin(.data[[v]], L)
   theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5, size = 7), panel.grid = element_blank(),
         strip.text = element_text(size = 7.5), panel.spacing = unit(2, "pt"),
         axis.text.y = element_text(colour = FAM_COL[as.integer(fam(ord))]))
-fH <- hl("mae_true_d", "A. Error against the true survival function") /
-  hl("benefit_rmse_d", "B. Benefit RMSE") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
+fH <- hl("mae_true_d", "A") /
+  hl("benefit_rmse_d", "B") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
 save(fH, "figH_heatmap", 11, 7.5)
 
 # ---- Nested loop plot: 144 base cells ------------------------------------------------------
@@ -77,7 +77,7 @@ nl <- function(v, yl, tt) {
     labs(x = "Scenario (144 base scenarios, nested as in the steps below the curves)", y = yl, title = tt) + th +
     theme(axis.text.x = element_blank(), panel.grid.major.x = element_blank())
 }
-fN <- nl("mae_true", "Mean error against the truth", "A. Survival prediction") /
-  nl("benefit_rmse", "Benefit RMSE", "B. Treatment benefit") + plot_layout(guides = "collect") &
+fN <- nl("mae_true", "Mean error against the truth", "A") /
+  nl("benefit_rmse", "Benefit RMSE", "B") + plot_layout(guides = "collect") &
   theme(legend.position = "bottom")
 save(fN, "figN_nested_loop", 11, 9)

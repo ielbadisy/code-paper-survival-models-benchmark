@@ -33,15 +33,11 @@ sc <- function(x, y, xl, yl, tt) ggplot(rk, aes(.data[[x]], .data[[y]], colour =
   ggrepel::geom_text_repel(aes(label = model), size = 2.9, show.legend = FALSE, seed = 1) +
   scale_colour_manual(values = FAM_COL, name = NULL) + coord_equal(xlim = c(1, 14), ylim = c(1, 14)) +
   labs(x = xl, y = yl, title = tt) + th
-rho <- function(x, y) sprintf("Spearman rho = %.2f", cor(rk[[x]], rk[[y]], method = "spearman"))
-f7 <- sc("r_ibs", "r_c", "Rank by IBS (1 = best)", "Rank by Harrell C", paste("A. IBS vs Harrell C.",
-  rho("r_ibs", "r_c"))) +
-  sc("r_ibs", "r_ben", "Rank by IBS (1 = best)", "Rank by observed benefit spread\n(top minus bottom quintile)",
-     paste("B. Prediction vs benefit.", rho("r_ibs", "r_ben"))) +
+f7 <- sc("r_ibs", "r_c", "Rank by IBS (1 = best)", "Rank by Harrell C", "A") +
+  sc("r_ibs", "r_ben", "Rank by IBS (1 = best)",
+     "Rank by observed benefit spread\n(top minus bottom quintile)", "B") +
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
-save(f7 + plot_annotation(title = sprintf("ACTG 175 (n = 1054), %s random 2:1 splits", N),
-                          theme = theme(plot.title = element_text(face = "bold"))), "fig7_actg175_metrics",
-                            11, 5.8)
+save(f7, "fig7_actg175_metrics", 11, 5.6)
 
 # ---- calibration curves: bin means averaged over splits, 10-90% band -------
 cal <- function(px) {
@@ -61,8 +57,7 @@ f8 <- ggplot(cs, aes(pred, obs, colour = family, fill = family)) +
   facet_wrap(~ model, nrow = 3) + scale_colour_manual(values = FAM_COL, name = NULL) +
   scale_fill_manual(values = FAM_COL, name = NULL) + coord_equal(xlim = c(0.4, 1), ylim = c(0.4, 1)) +
   labs(x = "Predicted event-free survival at 2 years (decile mean)",
-       y = "Observed (Kaplan-Meier) in held-out third",
-       title = "Survival calibration at 2 years, ACTG 175 (band: 10-90% of splits)") + th
+       y = "Observed (Kaplan-Meier) in held-out third") + th
 save(f8, "fig8_actg175_calibration", 10, 7)
 
 cb <- cal("calB")
@@ -73,6 +68,5 @@ f9 <- ggplot(cb, aes(pred * 100, obs * 100, colour = family, fill = family)) +
   geom_point(size = 1.3) + facet_wrap(~ model, nrow = 3) + scale_colour_manual(values = FAM_COL, name = NULL) +
   scale_fill_manual(values = FAM_COL, name = NULL) +
   labs(x = "Predicted benefit of ZDV + ddI at 2 years (quintile mean, points)",
-       y = "Observed benefit (KM difference, points)",
-       title = "Benefit calibration at 2 years, ACTG 175 (band: 10-90% of splits)") + th
+       y = "Observed benefit (KM difference, points)") + th
 save(f9, "fig9_actg175_benefit_calibration", 10, 7)

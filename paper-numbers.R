@@ -181,6 +181,7 @@ put(actg_km_ctrl = pts(km[1]), actg_km_trt = pts(km[2]),
     actg_ibs_km_arm = nl$ibs[2],
     actg_ibs_gain_max = nl$ibs[1] - min(ii), rg("actg_ibs_sd", isd[good]), rg("actg_ibs_worse", ii[WORSE]),
     actg_rho_ibs_harrell = cor(rank(ii), rank(-ic), method = "spearman"),
+    actg_rho_ibs_spread = cor(rank(ii), rank(-mt("benefit_spread")), method = "spearman"),
     actg_rank_ibs_coxph = rank(ii)[["coxph"]], actg_rank_harrell_coxph = rank(-ic)[["coxph"]])
 
 BEN <- c("coxph", "rpsurv", "glmnet", "coxboost", "blackboost", "fastgbm", "xgboost")

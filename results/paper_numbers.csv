@@ -191,6 +191,7 @@
 "actg_ibs_worse_min","0.10115983019714"
 "actg_ibs_worse_max","0.11042705282844"
 "actg_rho_ibs_harrell","0.63956043956044"
+"actg_rho_ibs_spread","0.454945054945055"
 "actg_rank_ibs_coxph","11"
 "actg_rank_harrell_coxph","6"
 "actg_pred_ben_min","3.52123908459877"

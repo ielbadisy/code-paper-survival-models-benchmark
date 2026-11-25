@@ -1,6 +1,6 @@
 # armB-real/actg175-res.R -- tables and figures for the ACTG 175 illustration.
 # In: results/raw_actg175_<n>splits.rds (actg175-run.R eval)
-# Out: results/figures/tab_actg175.csv, fig7_actg175_metrics, fig8_actg175_calibration,
+# Out: results/figures/tab_actg175.csv, fig6_actg175_km, fig7_actg175_metrics, fig8_actg175_calibration,
 #      fig9_actg175_benefit_calibration (.pdf/.png)
 # Run from armB-real/:  Rscript actg175-res.R [splits]
 
@@ -71,3 +71,19 @@ f9 <- ggplot(cb, aes(pred * 100, obs * 100, colour = family, fill = family)) +
   labs(x = "Predicted benefit of ZDV + ddI at 2 years (quintile mean, points)",
        y = "Observed benefit (KM difference, points)") + th
 save(f9, "fig9_actg175_benefit_calibration", 6.5, 6)
+
+# ---- fig 6: Kaplan-Meier by arm, the average effect the learners are asked to individualise ----
+suppressMessages(library(survival)); data(ACTG175, package = "BART"); A <- subset(ACTG175, arms %in% 0:1)
+D <- data.frame(t = A$days / 365.25, s = A$cens, trt = as.integer(A$arms == 1))
+km <- survfit(Surv(t, s) ~ trt, D); k2 <- summary(km, times = 2); dd <- diff(k2$surv); se <- sqrt(sum(k2$std.err^2))
+hr <- exp(c(coef(cx <- coxph(Surv(t, s) ~ trt, D)), confint(cx)))
+ARM <- c("ZDV alone", "ZDV + ddI")
+kd <- rbind(data.frame(t = 0, s = 1, arm = ARM), data.frame(t = km$time, s = km$surv, arm = rep(ARM, km$strata)))
+txt <- sprintf("At 2 years: +%.1f points (95%% CI %.1f to %.1f)\nHazard ratio %.2f (95%% CI %.2f to %.2f)",
+               100 * dd, 100 * (dd - 1.96 * se), 100 * (dd + 1.96 * se), hr[1], hr[2], hr[3])
+f6 <- ggplot(kd, aes(t, s, colour = arm)) + geom_step(linewidth = 0.6) +
+  geom_vline(xintercept = 2, linetype = 2, colour = "grey60", linewidth = 0.4) +
+  annotate("text", x = 0.05, y = 0.47, label = txt, hjust = 0, size = 2.8) +
+  scale_colour_manual(values = setNames(c("grey45", "#1B7837"), ARM), name = NULL) +
+  coord_cartesian(ylim = c(0.4, 1)) + labs(x = "Years since randomisation", y = "Event-free survival") + th
+save(f6, "fig6_actg175_km", 5, 3.4)

@@ -5,7 +5,8 @@
 # the same DGP; the config with the best mean IBS over the 10 is frozen.
 # Output: results/tuned_v2.rds  TUNED[[dataset]][[hazard]][[n]][[learner]]
 #         results/tune_raw_v2.rds (every config x replicate)
-# Run from armA-rct/:  OMP_NUM_THREADS=1 Rscript tune-run.R <cores> [reps]
+# Run from armA-rct/:  OMP_NUM_THREADS=1 Rscript tune-run.R <cores> [reps] [learners]
+# [learners] (comma-separated) tunes only those, on the same trials, and merges them into tuned_<tag>.rds
 
 source("common.R")
 
@@ -22,7 +23,8 @@ HP <- list(
   xgboost = xg(nrounds = c(50, 150), max_depth = c(2, 4), eta = c(0.05, 0.2)),
   rsf = xg(mtry = c(2, 4), nodesize = c(5, 15, 30)),
   orsf = xg(mtry = c(2, 4), leaf_min_obs = c(5, 15, 30)),
-  blackboost = xg(mstop = c(50, 100, 200), maxdepth = c(1, 2)))
+  blackboost = xg(mstop = c(50, 100, 200), maxdepth = c(1, 2)),
+  survsvm = xg(kernel = c("add_kernel", "lin_kernel", "rbf_kernel"), gamma.mu = c(0.01, 0.1, 1)))
 
 ibs_of <- function(S, y, times) evaluate(S, y = y, times = times, metrics = "ibs")$summary$mean
 
@@ -42,6 +44,9 @@ if (sys.nframe() == 0L) {
   a <- commandArgs(TRUE)
   cores <- if (length(a) >= 1) as.integer(a[1]) else 2L
   reps <- if (length(a) >= 2) as.integer(a[2]) else 10L
+  only <- if (length(a) >= 3) strsplit(a[3], ",")[[1]]
+  if (!is.null(only)) HP <- HP[only]
+  sub <- if (is.null(only)) "" else paste0("_", paste(only, collapse = "-"))
   tg <- unique(GRID[GRID$stress == "none", c("dataset", "hazard", "n")])
   tg <- prepare_grid(transform(tg, beta_trt = -0.4, cens = 0.3, stress = "none"))
   rownames(tg) <- NULL
@@ -49,14 +54,15 @@ if (sys.nframe() == 0L) {
   tag <- if (reps == 10L) "v2" else sprintf("v2_%dreps", reps)
   raw <- runsim(n = reps, grid_params = tg, sim_func = tune_one, seed = 1027, num_cores = cores,
                 show_progress = FALSE, backend = "fork", on_error = "warn",
-                save_path = sprintf("results/tune_checkpoint_%s.rds", tag), checkpoint_every = 1L)
+                save_path = sprintf("results/tune_checkpoint_%s.rds", paste0(tag, sub)), checkpoint_every = 1L)
   agg <- aggregate(ibs ~ dataset + hazard + n + learner + config, raw, mean)
   best <- do.call(rbind, lapply(split(agg, agg[c("dataset", "hazard", "n", "learner")], drop = TRUE),
                                 function(d) d[which.min(d$ibs), ]))
-  tuned <- list()
+  tf <- sprintf("results/tuned_%s.rds", tag)
+  tuned <- if (is.null(only)) list() else readRDS(tf)
   for (i in seq_len(nrow(best))) with(best[i, ],
     tuned[[dataset]][[hazard]][[as.character(n)]][[learner]] <<- HP[[learner]][[config]])
   saveRDS(list(raw = raw, best = best, hp = HP, versions = pkg_versions()),
-          sprintf("results/tune_raw_%s.rds", tag))
-  saveRDS(tuned, sprintf("results/tuned_%s.rds", tag))
+          sprintf("results/tune_raw_%s%s.rds", tag, sub))
+  saveRDS(tuned, tf)
 }

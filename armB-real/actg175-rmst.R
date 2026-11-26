@@ -44,7 +44,7 @@ rmst_one <- function(dataset) {
 }
 
 if (sys.nframe() == 0L) {
-  a <- commandArgs(TRUE); TUNED <- readRDS("results/tuned_actg175.rds"); n <- as.integer(a[2])
+  a <- commandArgs(TRUE); TUNED <- tuned(); n <- as.integer(a[2])
   raw <- runsim(n = n, grid_params = data.frame(dataset = "actg175"), sim_func = rmst_one, seed = 2028,
                 num_cores = as.integer(a[1]), show_progress = FALSE, backend = "fork", on_error = "warn")
   saveRDS(list(raw = raw, tau = TAU, grid = TG, versions = pkg_versions()),

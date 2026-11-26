@@ -7,7 +7,9 @@
 #         benefit calibration (quintiles of predicted benefit, KM arm difference),
 #         policy value of "treat if predicted benefit > 0" (KM within rule-concordant arms).
 # Out: results/tuned_actg175.rds, results/raw_actg175.rds
-# Run from armB-real/:  OMP_NUM_THREADS=1 Rscript actg175-run.R tune|eval <cores> [splits]
+# Super learner (common.R) on the tuned non-oracle library, weights at TIMES (cox_int not in the library).
+# Run from armB-real/:  OMP_NUM_THREADS=1 Rscript actg175-run.R tune|eval <cores> [splits|learners]
+#   tune with [learners] (comma-separated) tunes only those and merges them into tuned_actg175.rds
 
 setwd("../armA-rct"); source("common.R"); HP <- local({ source("tune-run.R", local = TRUE); HP })
 setwd("../armB-real")
@@ -16,6 +18,7 @@ COVS <- c("age", "wtkg", "hemo", "homo", "drugs", "karnof", "oprior", "z30", "pr
           "str2", "symptom", "cd40", "cd80")
 TSTAR <- 2
 LEARNERS[LEARNERS == "cox_spec"] <- "cox_int"   # no oracle in real data: Cox with every trt interaction
+LEARNERS <- c(LEARNERS, "superlearner")
 data(ACTG175, package = "BART")
 D <- with(ACTG175[ACTG175$arms %in% 0:1, ], data.frame(time = days / 365.25, status = cens,
                                                        trt = as.integer(arms == 1),
@@ -28,6 +31,8 @@ K <- match(TSTAR, TIMES)
 split3 <- function() { i <- unlist(lapply(split(seq_len(nrow(D)), D$trt), function(j) sample(j,
   round(length(j) / 3))))
   list(train = D[-i, ], test = D[i, ]) }
+# frozen tuning, plus the super learner's library tuning and weight times
+tuned <- function() { u <- readRDS("results/tuned_actg175.rds"); u$superlearner <- list(hp = u, times = TIMES); u }
 fitl <- function(l, train, hp) fit_any(if (l == "cox_int") "cox_spec" else l, train, REF, hp)
 km <- function(d, t = TSTAR) if (!nrow(d)) NA_real_ else
   summary(survfit(Surv(time, status) ~ 1, d), times = t, extend = TRUE)$surv
@@ -87,15 +92,20 @@ if (sys.nframe() == 0L) {
   a <- commandArgs(TRUE); mode <- a[1]; cores <- as.integer(a[2])
   dir.create("results", showWarnings = FALSE); g <- data.frame(dataset = "actg175")
   if (mode == "tune") {
+    only <- if (length(a) >= 3) strsplit(a[3], ",")[[1]]
+    if (!is.null(only)) HP <- HP[only]
     raw <- runsim(n = 10L, grid_params = g, sim_func = tune_one, seed = 1027, num_cores = cores,
                   show_progress = FALSE, backend = "fork", on_error = "warn")
     agg <- aggregate(ibs ~ learner + config, raw, mean)
     best <- do.call(rbind, lapply(split(agg, agg$learner), function(d) d[which.min(d$ibs), ]))
     TUNED <- setNames(Map(function(l, k) HP[[l]][[k]], best$learner, best$config), best$learner)
-    saveRDS(list(raw = raw, best = best, tuned = TUNED, versions = pkg_versions()), "results/tune_raw_actg175.rds")
+    sub <- if (is.null(only)) "" else paste0("_", paste(only, collapse = "-"))
+    if (!is.null(only)) TUNED <- modifyList(readRDS("results/tuned_actg175.rds"), TUNED)
+    saveRDS(list(raw = raw, best = best, tuned = TUNED, versions = pkg_versions()),
+            sprintf("results/tune_raw_actg175%s.rds", sub))
     saveRDS(TUNED, "results/tuned_actg175.rds")
   } else {
-    TUNED <- readRDS("results/tuned_actg175.rds"); n <- if (length(a) >= 3) as.integer(a[3]) else 50L
+    TUNED <- tuned(); n <- if (length(a) >= 3) as.integer(a[3]) else 50L
     raw <- runsim(n = n, grid_params = g, sim_func = eval_one, seed = 2028, num_cores = cores,
                   show_progress = FALSE, backend = "fork", on_error = "warn")
     saveRDS(list(raw = raw, times = TIMES, tstar = TSTAR, tuned = TUNED, versions = pkg_versions()),

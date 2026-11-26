@@ -10,13 +10,14 @@ source("common.R")
 sim_one <- function(dataset, hazard, beta_trt, n, cens, stress, cens_b) {
   ref <- REFS[[dataset]]; ts <- TIMES[[cell_key(dataset, hazard, beta_trt, stress, cens)]][5]
   hp <- TUNED[[dataset]][[hazard]][[as.character(n)]]
+  hp$superlearner <- list(hp = hp, times = TIMES[[cell_key(dataset, hazard, beta_trt, stress, cens)]])
   train <- simulate_stress(ref, n, beta_trt, hazard, stress, cens_b); attr(train, "truth") <- NULL
   test <- simulate_stress(ref, N_TEST, beta_trt, hazard, stress, cens_b)
   X <- attr(test, "truth")$X; attr(test, "truth") <- NULL
   S1 <- stress_true_surv(X, rep(1L, N_TEST), ref, beta_trt, hazard, stress, ts)[, 1]
   S0 <- stress_true_surv(X, rep(0L, N_TEST), ref, beta_trt, hazard, stress, ts)[, 1]
   d1 <- test; d1$trt <- 1L; d0 <- test; d0$trt <- 0L
-  do.call(rbind, lapply(LEARNERS, function(l) {
+  do.call(rbind, lapply(c(LEARNERS, "superlearner"), function(l) {
     v <- tryCatch({
       f <- fit_any(l, train, ref, hp[[l]])
       e1 <- predict_any(f, d1, ts)[, 1] - S1; e0 <- predict_any(f, d0, ts)[, 1] - S0

@@ -104,7 +104,7 @@ f2b <- ggplot(pb, aes(scenario, rho_rmse)) + geom_hline(yintercept = 0, linewidt
   geom_point(aes(colour = dataset), position = position_jitter(width = 0.12, seed = 1), size = 1.8) +
   scale_colour_manual(values = c(pbc = "#1B9E77", prostate = "#7570B3"), labels = c("PBC", "Prostate"),
                       name = NULL) +
-  labs(x = NULL, y = "Spearman rho across the 14 learners\n(prediction rank vs benefit rank, per scenario)",
+  labs(x = NULL, y = "Spearman rho across the learners\n(prediction rank vs benefit rank, per scenario)",
        title = "B") +
   th + theme(axis.text.x = element_text(angle = 25, hjust = 1))
 save(f2a / f2b + plot_layout(heights = c(1.6, 1)), "fig2_prediction_vs_benefit", 6.5, 8.6)

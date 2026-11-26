@@ -19,6 +19,7 @@ pre <- function(v, p) setNames(v, paste0(p, names(v)))
 sim_one <- function(dataset, hazard, beta_trt, n, cens, stress, cens_b) {
   ref <- REFS[[dataset]]; ts <- TIMES[[cell_key(dataset, hazard, beta_trt, stress, cens)]][5]
   tg <- ts * seq_len(G) / G; hp <- TUNED[[dataset]][[hazard]][[as.character(n)]]
+  hp$superlearner <- list(hp = hp, times = TIMES[[cell_key(dataset, hazard, beta_trt, stress, cens)]])
   train <- simulate_stress(ref, n, beta_trt, hazard, stress, cens_b); attr(train, "truth") <- NULL
   test <- simulate_stress(ref, N_TEST, beta_trt, hazard, stress, cens_b)
   X <- attr(test, "truth")$X; attr(test, "truth") <- NULL
@@ -26,7 +27,7 @@ sim_one <- function(dataset, hazard, beta_trt, n, cens, stress, cens_b) {
   T0 <- stress_true_surv(X, rep(0L, N_TEST), ref, beta_trt, hazard, stress, tg)
   R1 <- rmstp(T1, tg); R0 <- rmstp(T0, tg)
   d1 <- test; d1$trt <- 1L; d0 <- test; d0$trt <- 0L
-  do.call(rbind, lapply(LEARNERS, function(l) {
+  do.call(rbind, lapply(c(LEARNERS, "superlearner"), function(l) {
     v <- tryCatch({
       f <- fit_any(l, train, ref, hp[[l]])
       P1 <- predict_any(f, d1, tg); P0 <- predict_any(f, d0, tg)

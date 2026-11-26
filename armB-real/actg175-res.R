@@ -31,7 +31,7 @@ rk$model <- lab(rk$learner); rk$family <- fam(rk$learner)
 sc <- function(x, y, xl, yl, tt) ggplot(rk, aes(.data[[x]], .data[[y]], colour = family)) +
   geom_abline(slope = 1, intercept = 0, linetype = 2, colour = "grey60") + geom_point(size = 2.6) +
   ggrepel::geom_text_repel(aes(label = model), size = 2.5, show.legend = FALSE, seed = 1) +
-  scale_colour_manual(values = FAM_COL, name = NULL) + coord_equal(xlim = c(1, 14), ylim = c(1, 14)) +
+  scale_colour_manual(values = FAM_COL, name = NULL) + coord_equal(xlim = c(1, nrow(rk)), ylim = c(1, nrow(rk))) +
   labs(x = xl, y = yl, title = tt) + th
 f7 <- sc("r_ibs", "r_c", "Rank by IBS (1 = best)", "Rank by Harrell C", "A") +
   sc("r_ibs", "r_ben", "Rank by IBS (1 = best)",

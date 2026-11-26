@@ -20,6 +20,15 @@ The same files are submitted as Supporting Information S2 of the paper.
     `results/tune_raw_v2.rds`.
   - `sim-run.R`: evaluation on 90 replicates per scenario (seed 2028). Output
     `results/sim_raw_v2_90reps.rds` (one row per scenario, replicate, learner and measure).
+  - `add-run.R` and `add-merge.R`: the two learners added after the main run, the survival support
+    vector machine and the super learner (time-specific NNLS stacking of the 14 non-oracle learners,
+    5-fold out-of-fold weights), scored on the same trials (same seed and design). `add-merge.R` checks
+    that the refitted Cox PH reproduces the main run, writes the mean weights
+    (`results/analysis_v2_90reps/sl_weights.csv`) and adds both learners to `sim_raw_v2_90reps.rds`.
+    The 14-learner files are kept in `results/archive/`. survsvm was tuned by
+    `Rscript tune-run.R <cores> 10 survsvm` (`results/tune_raw_v2_survsvm.rds`). nbsurv is retuned
+    (`Rscript tune-run.R <cores> 10 nbsurv`) and refitted with nbsurv 0.6.1, whose prediction at a time
+    no longer depends on the other requested times; its rows replace those of the main run.
   - `sim-res.R`: means, Monte Carlo standard errors, ranks, failure rates and timing.
   - `explore-res.R`: paired differences from Cox PH, metric selection, prediction against benefit,
     policy value and true benefit spread (`results/analysis_v2_90reps/`).
@@ -77,6 +86,10 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 cd armA-rct
 Rscript tune-run.R <cores>          # tuning, under 10 CPU hours
 Rscript sim-run.R 90 <cores>        # evaluation, about 60 CPU hours
+Rscript tune-run.R <cores> 10 survsvm  # tuning of the added survival SVM
+Rscript tune-run.R <cores> 10 nbsurv   # retuning of nbsurv 0.6.1
+Rscript add-run.R 90 <cores>        # survival SVM and super learner, about 90 CPU hours
+Rscript add-merge.R
 cd ../armB-real
 Rscript actg175-run.R tune <cores>
 Rscript actg175-run.R eval <cores> 50
@@ -87,6 +100,14 @@ Rscript decomp-run.R 30 <cores>
 Rscript dca-run.R 30 <cores>
 Rscript rmst-run.R 30 <cores>
 Rscript dgp-check.R
+```
+
+The update of 2026-11-26 (survival SVM, super learner, nbsurv 0.6.1 refit) reruns in one go, with the
+tuning files already in `results/`. It ends by committing and pushing the new results:
+
+```bash
+Rscript install-deps.R
+nohup bash run-update.sh <cores> > run-update.log 2>&1 &
 ```
 
 All runs use fixed seeds through mcstatsim and give the same results on the same package versions.

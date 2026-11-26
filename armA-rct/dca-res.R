@@ -5,11 +5,11 @@
 # Run from armA-rct/:  Rscript dca-res.R
 source("../R/res-utils.R")
 OUT <- "results/figures_v2_90reps"
-COX <- c("coxph", "cox_spec", "glmnet", "coxboost", "rpsurv", "rpsurv_tve")
 LAB <- c(optimal = "Optimal rule (headroom)", coxph = "Cox PH", cox_spec = "Cox, true form",
          glmnet = "Ridge/lasso Cox",
-         bart = "BART", rpsurv_tve = "Royston-Parmar TVE", rsf = "Random survival forest")
-SCOL <- setNames(c("black", "grey30", "#67A9CF", "#2166AC", "#D6604D", "#053061", "#B2182B"), LAB)
+         bart = "BART", rpsurv_tve = "Royston-Parmar TVE", rsf = "Random survival forest",
+         superlearner = "Super learner")
+SCOL <- setNames(c("black", "grey30", "#67A9CF", "#2166AC", "#D6604D", "#053061", "#B2182B", "#E6AB02"), LAB)
 
 r <- readRDS("results/dca_raw.rds"); r$delta <- as.integer(sub("gain_", "", r$metric))
 by <- c("dataset", "hazard", "beta_trt", "learner", "delta")
@@ -31,7 +31,7 @@ f <- ggplot(a, aes(delta, 100 * value, group = learner)) + geom_hline(yintercept
   geom_line(data = h, aes(colour = model, linetype = model), linewidth = 0.6) +
   facet_grid(panel_r ~ panel_c, scales = "free_y") +
   scale_colour_manual(values = SCOL, name = NULL) + scale_fill_manual(values = SCOL, guide = "none") +
-  scale_linetype_manual(values = setNames(c(2, rep(1, 6)), LAB), name = NULL) +
+  scale_linetype_manual(values = setNames(c(2, rep(1, length(LAB) - 1)), LAB), name = NULL) +
   labs(x = expression("Cost of treatment " * delta * ", survival points at " * t^"*"),
        y = "Gain over the better of\ntreat-all and treat-none (points)") + th +
   guides(colour = guide_legend(nrow = 2))

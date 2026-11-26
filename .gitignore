@@ -3,3 +3,5 @@
 .RData
 .Rproj.user/
 *.png
+logs/
+*checkpoint*.rds

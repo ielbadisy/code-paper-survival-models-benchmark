@@ -29,7 +29,7 @@ dca_one <- function(dataset) {
   }))
 }
 
-cores <- as.integer(commandArgs(TRUE)[1]); TUNED <- readRDS("results/tuned_actg175.rds")
+cores <- as.integer(commandArgs(TRUE)[1]); TUNED <- tuned()
 raw <- runsim(n = 50L, grid_params = data.frame(dataset = "actg175"), sim_func = dca_one, seed = 2028,
               num_cores = cores, show_progress = FALSE, backend = "fork", on_error = "warn")
 saveRDS(list(raw = raw, delta = DELTA, pt = PT, tstar = TSTAR), "results/raw_actg175_dca.rds")

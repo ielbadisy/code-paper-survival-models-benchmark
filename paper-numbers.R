@@ -2,7 +2,7 @@
 # Information S1, recomputed from the stored outputs (no simulation is rerun). Run from the
 # repository root: Rscript paper-numbers.R
 # Inputs:  armA-rct/results/ (sim_raw_v2_90reps.rds, sim_summary_v2_90reps.csv, design_v2_90reps.rds,
-#          tune_raw_v2.rds, dgp_check.csv, figures_v2_90reps/*.csv, analysis_v2_90reps/*.csv),
+#          tune_raw_v2{,_survsvm,_nbsurv}.rds, dgp_check.csv, figures_v2_90reps/*.csv, analysis_v2_90reps/*.csv),
 #          rmst_raw_30.rds, armB-real/results/ (raw_actg175_50splits.rds, rmst_actg175_50splits.rds,
 #          figures/*.csv), data-ref/, BART::ACTG175
 # Output:  results/paper_numbers.csv (quantity, value), one row per claim, in paper order.
@@ -13,7 +13,7 @@ suppressMessages(library(survival)); source("R/dgp.R")
 
 A <- "armA-rct/results/"; FG <- paste0(A, "figures_v2_90reps/"); AN <- paste0(A, "analysis_v2_90reps/")
 B <- "armB-real/results/"
-ML <- c("nbsurv", "fastgbm", "densemlp", "bart", "xgboost", "rsf", "orsf", "blackboost")
+ML <- c("nbsurv", "fastgbm", "densemlp", "bart", "xgboost", "rsf", "orsf", "blackboost", "survsvm")
 REG5 <- c("coxph", "glmnet", "coxboost", "rpsurv", "rpsurv_tve")
 SIGN <- c(mae_true = -1, ibs = -1, cindex = 1, uno_c = 1, dwrange = -1, benefit_rmse = -1,
           benefit_cindex = 1, policy_regret = -1)
@@ -41,9 +41,14 @@ tb <- rd(paste0(AN, "true_benefit_spread.csv")); tp <- tb[tb$dataset == "prostat
 put(rg("pro_sd_b", tp$sd_b), pro_harmed_max_null = max(tp$harmed[tp$beta_trt == 0]),
     pro_harmed_max = max(tp$harmed))
 
-tu <- readRDS(paste0(A, "tune_raw_v2.rds")); ng <- lengths(tu$hp)
+# later tuning runs (survsvm added, nbsurv retuned) replace the entries of their learners
+tu <- readRDS(paste0(A, "tune_raw_v2.rds"))
+for (x in lapply(paste0(A, "tune_raw_v2_", c("survsvm", "nbsurv"), ".rds"), readRDS)) {
+  tu$best <- rbind(tu$best[!tu$best$learner %in% names(x$hp), ], x$best); tu$hp[names(x$hp)] <- x$hp }
+ng <- lengths(tu$hp)
 put(n_tune_groups = nrow(unique(tu$best[c("dataset", "hazard", "n")])), rg("grid_size", ng[ng > 0]),
-    n_learners = length(readRDS(paste0(A, "design_v2_90reps.rds"))$learners))
+    n_learners = length(readRDS(paste0(A, "design_v2_90reps.rds"))$learners),
+    add_check_maxdev = signif(readRDS(paste0(A, "design_v2_90reps.rds"))$add_check$maxdev, 1))
 
 ## Methods: MCSE, failures, software ---------------------------------------------------------
 s <- rd(paste0(A, "sim_summary_v2_90reps.csv")); m <- s$mcse[s$metric == "mae_true"]
@@ -52,9 +57,11 @@ ib <- r[r$metric == "ibs", ]; fl <- ib[is.na(ib$value), ]
 se <- r[r$metric == "secs", ]; sl <- tapply(se$value, se$learner, mean)
 put(mcse_mae_max = max(m), mcse_mae_median = median(m), n_fail = nrow(fl), n_fits = nrow(ib),
     fail_n = fl$n, fail_cens = pts(fl$cens), fail_beta = fl$beta_trt,
-    secs_mean = mean(se$value), secs_coxph = sl[["coxph"]], secs_bart = sl[["bart"]])
+    secs_mean = mean(se$value[se$learner != "superlearner"]), secs_coxph = sl[["coxph"]], secs_bart = sl[["bart"]],
+    secs_sl = sl[["superlearner"]])
 v <- readRDS(paste0(A, "design_v2_90reps.rds"))$versions
 put(as.list(setNames(as.character(v), paste0("ver_", names(v)))))
+put(ver_add_survalis = readRDS(paste0(A, "design_v2_90reps.rds"))$versions_add[["survalis"]])
 
 ## Methods: ACTG 175 -------------------------------------------------------------------------
 data(ACTG175, package = "BART")

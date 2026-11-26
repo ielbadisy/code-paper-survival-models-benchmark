@@ -8,7 +8,7 @@ options(rf.cores = 1L, mc.cores = 1L)
 N_TEST <- 500L
 REFS <- list(pbc = load_reference("pbc"), prostate = load_reference("prostate"))
 LEARNERS <- c("coxph", "cox_spec", "glmnet", "coxboost", "rpsurv", "rpsurv_tve", "nbsurv", "fastgbm",
-              "densemlp", "bart", "xgboost", "rsf", "orsf", "blackboost")
+              "densemlp", "bart", "xgboost", "rsf", "orsf", "blackboost", "survsvm")
 # fixed (untuned) arguments: single thread, capped BART chain; densemlp
 # epochs only caps early stopping
 BASE <- list(bart = list(ntree = 50, ndpost = 200, nskip = 100, printevery = 1e6),
@@ -16,7 +16,7 @@ BASE <- list(bart = list(ntree = 50, ndpost = 200, nskip = 100, printevery = 1e6
              orsf = list(n_tree = 300, n_thread = 1L), rsf = list(ntree = 300))
 DW_RANGE <- "range:0.2-0.8"   # decision-weighted loss over risk thresholds at t*
 PKGS <- c("survalis", "nbsurv", "fastgbm", "densemlp", "mcstatsim", "BART", "xgboost",
-          "randomForestSRC", "aorsf", "mboost", "CoxBoost", "glmnet", "rpsurv")
+          "randomForestSRC", "aorsf", "mboost", "CoxBoost", "glmnet", "rpsurv", "nnls")
 
 base_grid <- expand.grid(dataset = c("pbc", "prostate"), hazard = c("dec", "const", "inc", "nph"),
                          beta_trt = c(0, -0.4, 0.8), n = c(100L, 200L, 400L), cens = c(0.3, 0.6),
@@ -98,14 +98,49 @@ fit_any <- function(learner, train, ref, hp = NULL) {
     rpsurv_tve = fit(fo, train, model = "rpsurv", spec = list(tve = "trt")),
     coxboost = fit_coxboost_unpen(train, hp),
     glmnet = fit(fo, train, model = "glmnet", spec = c(hp, list(penalty.factor = pf))),
+    superlearner = sl_fit(train, ref, hp$hp, hp$times),
     fit(fo, train, model = learner, spec = hp)))
   f
 }
 predict_any <- function(obj, newdata, times) {
   if (inherits(obj, "coxspec")) return(predict_cox_spec(obj, newdata, times))
+  if (inherits(obj, "slfit")) return(sl_predict(obj, newdata, times))
   if (inherits(obj, "coxboostunpen"))
     return(matrix(predict(obj$model, newdata = covariate_matrix(newdata)[, obj$cols, drop = FALSE],
                           times = times, type = "risk"), nrow(newdata), length(times)))
   as.matrix(predict(obj, newdata = newdata, times = times))
+}
+# super learner: time-specific NNLS stacking (survalis) of the tuned non-oracle learners, with weights
+# estimated from out-of-fold predictions on the training trial; a learner failing in any fold is dropped
+SL_LIB <- setdiff(LEARNERS, "cox_spec"); SL_FOLDS <- 5L
+oof_preds <- function(train, ref, hp, times) {
+  fo <- sample(rep_len(seq_len(SL_FOLDS), nrow(train)))
+  P <- setNames(lapply(SL_LIB, function(l) matrix(NA_real_, nrow(train), length(times))), SL_LIB)
+  for (j in seq_len(SL_FOLDS)) for (l in SL_LIB) P[[l]][fo == j, ] <- tryCatch(
+    predict_any(fit_any(l, train[fo != j, ], ref, hp[[l]]), train[fo == j, ], times), error = function(e) NA)
+  P
+}
+sl_weights <- function(P, train, times) {
+  P <- P[vapply(P, function(m) !anyNA(m), NA)]
+  survalis:::fit_survmetalearner(base_preds = P, time = train$time, status = train$status, times = times,
+                                 base_models = list(), data = train)$weights
+}
+# stacked curve from the full-data predictions; cummin keeps it non-increasing when weights change with t
+# as a learner: hp = list(hp = tuned hp of the library, times = weight times); at another time t the
+# weights of the last weight time <= t are used (the first ones before it)
+sl_fit <- function(train, ref, hp, times) {
+  fits <- Filter(Negate(is.null), lapply(setNames(SL_LIB, SL_LIB), function(l)
+    tryCatch(fit_any(l, train, ref, hp[[l]]), error = function(e) NULL)))
+  W <- sl_weights(oof_preds(train, ref, hp, times), train, times)
+  W <- W[rownames(W) %in% names(fits), , drop = FALSE]
+  structure(list(fits = fits[rownames(W)], W = sweep(W, 2, colSums(W), "/"), times = times), class = "slfit")
+}
+sl_predict <- function(o, newdata, times) {
+  W <- o$W[, pmax(findInterval(times, o$times), 1L), drop = FALSE]
+  sl_combine(W, lapply(o$fits, predict_any, newdata = newdata, times = times), seq_along(times))
+}
+sl_combine <- function(W, preds, cols) {
+  S <- Reduce(`+`, lapply(rownames(W), function(l) sweep(preds[[l]], 2, W[l, cols], `*`)))
+  if (ncol(S) > 1) t(apply(S, 1, cummin)) else S
 }
 pkg_versions <- function() vapply(PKGS, function(p) as.character(packageVersion(p)), "")

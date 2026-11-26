@@ -37,9 +37,9 @@ HZ <- c(dec = "Decreasing", const = "Constant", inc = "Increasing", nph = "Cross
 a <- data.frame(learner = rownames(tab), S = rank(cm("S_benefit_rmse")), R = rank(cm("R_benefit_rmse")))
 a$Family <- fam(a$learner)
 pA <- ggplot(a, aes(S, R, colour = Family)) + geom_abline(linetype = 2, colour = "grey50") + geom_point() +
-  geom_text(aes(label = lab(learner), hjust = ifelse(S > 12, 1.1, -0.1)), size = 2.3, show.legend = FALSE) +
-  scale_colour_manual(values = FAM_COL, name = NULL) + scale_x_continuous(limits = c(1, 16.5), breaks = 1:14) +
-  scale_y_continuous(breaks = 1:14) +
+  geom_text(aes(label = lab(learner), hjust = ifelse(S > nrow(a) - 2, 1.1, -0.1)), size = 2.3, show.legend = FALSE) +
+  scale_colour_manual(values = FAM_COL, name = NULL) +
+  scale_x_continuous(limits = c(1, nrow(a) + 2.5), breaks = seq_len(nrow(a))) + scale_y_continuous(breaks = seq_len(nrow(a))) +
   labs(x = "Rank, benefit RMSE at t*", y = "Rank, benefit RMSE on the RMST scale", tag = "A") + th +
   theme(panel.grid.major = element_blank())
 d <- r[r$metric == "rank_agree", ]; d$Hazard <- factor(HZ[as.character(d$hazard)], HZ)

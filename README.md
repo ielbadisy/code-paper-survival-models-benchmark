@@ -30,11 +30,14 @@ The same files are submitted as Supporting Information S2 of the paper.
     cross-arm correlation (30 replicates of the 24 base scenarios with n = 200, seed 3029).
   - `dca-run.R` and `dca-res.R`: treatment decision curves against the truth (30 replicates of the
     same 24 scenarios, seed 4031) and their figure in Supporting Information S1.
+  - `rmst-run.R` and `rmst-res.R`: benefit on the secondary RMST scale, next to the $t^*$ scale, with the
+    same fits and truth (30 replicates of the same 24 scenarios, seed 3029), and its S1 table and figure.
 - `armB-real/`: the ACTG 175 example. `actg175-run.R` tunes and evaluates on 2:1 splits,
   `actg175-res.R` makes Table 4 and Figures 6 to 8, and `actg175-null.R` scores a Kaplan-Meier curve
   without covariates on the same splits (last row of Table 4). `actg175-dca.R` computes the treatment and
   prognostic decision curves on the same splits, and `actg175-dca-res.R` draws Figure 9 and its
-  supplementary figure. The data are taken from the R package BART.
+  supplementary figure. `actg175-rmst.R` scores benefit on the RMST scale up to 2 years on the same
+  splits, and `actg175-rmst-fig.R` draws its S1 figure. The data are taken from the R package BART.
 - `paper-numbers.R`: every number quoted in the text of the paper and of Supporting Information S1,
   recomputed from the stored results (`results/paper_numbers.csv`). Run from the repository root.
 
@@ -58,8 +61,10 @@ cd ../armB-real
 Rscript actg175-res.R 50
 Rscript actg175-null.R
 Rscript actg175-dca-res.R
+Rscript actg175-rmst-fig.R
 cd ../armA-rct
 Rscript dca-res.R
+Rscript rmst-res.R 30
 cd ..
 Rscript paper-numbers.R
 ```
@@ -76,9 +81,11 @@ cd ../armB-real
 Rscript actg175-run.R tune <cores>
 Rscript actg175-run.R eval <cores> 50
 Rscript actg175-dca.R <cores>
+Rscript actg175-rmst.R <cores> 50
 cd ../armA-rct
 Rscript decomp-run.R 30 <cores>
 Rscript dca-run.R 30 <cores>
+Rscript rmst-run.R 30 <cores>
 Rscript dgp-check.R
 ```
 

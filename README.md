@@ -103,7 +103,8 @@ Rscript dgp-check.R
 ```
 
 The update of 2026-11-26 (survival SVM, super learner, nbsurv 0.6.1 refit) reruns in one go, with the
-tuning files already in `results/`. It ends by committing and pushing the new results:
+tuning files already in `results/`. It commits nothing and packs every changed result file into
+`results-update.tar.gz`:
 
 ```bash
 Rscript install-deps.R

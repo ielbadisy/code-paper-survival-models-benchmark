@@ -5,3 +5,4 @@
 *.png
 logs/
 *checkpoint*.rds
+results-update.tar.gz

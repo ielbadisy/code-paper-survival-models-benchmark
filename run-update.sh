@@ -4,7 +4,8 @@
 # results script and paper-numbers.R. The tuning files are already committed and are not rerun.
 # Run from the repository root, after Rscript install-deps.R:
 #   nohup bash run-update.sh <cores> > run-update.log 2>&1 &
-# Logs per step go to logs/. At the end the results are committed to the current branch and pushed.
+# Logs per step go to logs/. Nothing is committed: the results end up in results-update.tar.gz, to be
+# brought back and committed from the author's machine (tar xzf results-update.tar.gz at the repo root).
 set -euo pipefail
 C=${1:-$(nproc)}
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -36,7 +37,6 @@ step armB-real actg175-rmst-fig.R
 Rscript paper-numbers.R > logs/paper-numbers.log 2>&1
 
 rm -f armA-rct/results/add_checkpoint_*.rds
-git add -A armA-rct/results armB-real/results results
-git commit -q -m "Rerun with survsvm, super learner and nbsurv 0.6.1: results, tables, figures, paper numbers"
-git push || echo "push failed: push the branch by hand"
-echo "$(date '+%F %T') ALL DONE"
+git add -A -N armA-rct/results armB-real/results results
+tar czf results-update.tar.gz logs $(git diff --name-only -- armA-rct/results armB-real/results results)
+echo "$(date '+%F %T') ALL DONE: results-update.tar.gz"

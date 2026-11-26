@@ -3,7 +3,8 @@
 # repository root: Rscript paper-numbers.R
 # Inputs:  armA-rct/results/ (sim_raw_v2_90reps.rds, sim_summary_v2_90reps.csv, design_v2_90reps.rds,
 #          tune_raw_v2.rds, dgp_check.csv, figures_v2_90reps/*.csv, analysis_v2_90reps/*.csv),
-#          armB-real/results/ (raw_actg175_50splits.rds, figures/*.csv), data-ref/, BART::ACTG175
+#          rmst_raw_30.rds, armB-real/results/ (raw_actg175_50splits.rds, rmst_actg175_50splits.rds,
+#          figures/*.csv), data-ref/, BART::ACTG175
 # Output:  results/paper_numbers.csv (quantity, value), one row per claim, in paper order.
 # Scale: errors, MSEs and correlations as proportions; policy gains and headroom in survival points
 # (x 100) where the text quotes points; shares as proportions.
@@ -204,6 +205,32 @@ put(rg("actg_dca_reg_6_8", pts(w[REG5, as.character(6:8)])), actg_dca_pos8 = min
     actg_dca_n_nonlosing_above12 = max(colSums(w[, as.numeric(colnames(w)) > 12] >= 0)),
     sim_brmse_rsf = at(t1, "rsf", "benefit_rmse"), sim_brmse_orsf = at(t1, "orsf", "benefit_rmse"),
     sim_cben_rsf = at(t1, "rsf", "benefit_cindex"), sim_cben_orsf = at(t1, "orsf", "benefit_cindex"))
+
+## Results: RMST scale (armA-rct/rmst-run.R, armB-real/actg175-rmst.R) ------------------------
+rr <- readRDS(paste0(A, "rmst_raw_30.rds"))$raw
+rm1 <- function(k, by = "learner") { d <- rr[rr$metric == k, ]; tapply(d$value, d[[by]], mean, na.rm = TRUE) }
+rS <- rm1("S_benefit_rmse"); rR <- rm1("R_benefit_rmse")
+w <- aggregate(value ~ dataset + hazard + beta_trt + learner + metric,
+               rr[rr$metric %in% c("S_benefit_rmse", "R_benefit_rmse"), ], mean)
+w <- reshape(w, idvar = c("dataset", "hazard", "beta_trt", "learner"), timevar = "metric", direction = "wide")
+lr <- sapply(split(w, w[c("dataset", "hazard", "beta_trt")], drop = TRUE), function(d)
+  cor(d$value.S_benefit_rmse, d$value.R_benefit_rmse, method = "spearman"))
+lh <- tapply(lr, sub("^[a-z]+\\.([a-z]+)\\..*$", "\\1", names(lr)), mean)
+tr <- rm1("true_rank_agree", "hazard")
+put(rmst_reps = 30, rmst_lrank_all = cor(rS, rR, method = "spearman"), rmst_lrank_nph = lh[["nph"]],
+    rg("rmst_lrank_ph", lh[names(lh) != "nph"]), rmst_top3_same = setequal(names(sort(rS))[1:3], names(sort(rR))[1:3]),
+    rg("rmst_red", 1 - rR / rS), rmst_true_agree_nph = tr[["nph"]], rmst_true_agree_ph_min = min(tr[names(tr) != "nph"]),
+    rg("rmst_pat_agree", rm1("rank_agree", "hazard")))
+
+xr <- readRDS(paste0(B, "rmst_actg175_50splits.rds"))$raw
+mr <- function(k) tapply(xr$value[xr$metric == k], xr$learner[xr$metric == k], median, na.rm = TRUE)
+sS <- tapply(x$value[x$metric == "benefit_cal_slope"], x$learner[x$metric == "benefit_cal_slope"], median)
+sR <- mr("rmst_cal_slope")[names(sS)]
+kr <- 12 * summary(survfit(Surv(time, cens) ~ trt, a), rmean = 2)$table[, "rmean"]
+qo <- sapply(1:5, function(q) median(xr$value[xr$metric == paste0("calR_obs_", q)], na.rm = TRUE))
+put(actg_rmst_diff = diff(unname(kr)), rg("actg_rmst_rank", mr("rank_agree")), rg("actg_rmst_rule", mr("rule_agree")),
+    actg_rmst_n_closer = sum(abs(sR - 1) < abs(sS - 1)), actg_rmst_n = length(sS),
+    rg("actg_rmst_qobs", qo), actg_rmst_qobs1 = qo[1], rg("actg_rmst_qobs_top", qo[2:5]))
 
 ## Discussion --------------------------------------------------------------------------------
 ps <- rd(paste0(AN, "paired_vs_coxph_stress.csv")); ps <- ps[ps$stress != "none", ]

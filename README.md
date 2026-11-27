@@ -104,12 +104,19 @@ Rscript dgp-check.R
 
 The update of 2026-11-26 (survival SVM, super learner, nbsurv 0.6.1 refit) reruns in one go, with the
 tuning files already in `results/`. It commits nothing and packs every changed result file into
-`results-update.tar.gz`:
+`results-update.tar.gz`. On another machine, from a clone or from a bundle of this repository
+(`git bundle create benchmark-run.bundle HEAD main`):
 
 ```bash
+git clone benchmark-run.bundle code-paper-survival-models-benchmark
+cd code-paper-survival-models-benchmark
 Rscript install-deps.R
 nohup bash run-update.sh <cores> > run-update.log 2>&1 &
+tail -f run-update.log                     # one line per step; per-step logs in logs/
 ```
+
+When `run-update.log` ends with `ALL DONE`, copy `results-update.tar.gz` back and unpack it at the root of
+the author's copy (`tar xzf results-update.tar.gz`), then commit from there.
 
 All runs use fixed seeds through mcstatsim and give the same results on the same package versions.
 The analyses used R 4.5.1 on Linux.

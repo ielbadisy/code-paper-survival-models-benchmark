@@ -28,8 +28,7 @@ hd <- aggregate(cbind(mae_true_d, benefit_rmse_d) ~ learner + block + col, cm[cm
 hd$block <- factor(hd$block, c(paste0("PBC\n", HZ), paste0("Prostate\n", HZ), "Stressors\n(n = 200)"))
 hd$col <- factor(hd$col, c(paste0("n=", c(100, 200, 400)), outer(c("PBC", "Prostate"), ST, paste)))
 hd <- hd[order(hd$block, hd$col), ]
-xm <- do.call(rbind, lapply(split(hd, hd$learner), function(d) c(d$mae_true_d, d$benefit_rmse_d)))
-ord <- rownames(xm)[hclust(dist(xm))$order]
+ord <- rev(ORD[ORD %in% hd$learner])  # common order, first learner at the top
 hd$model <- factor(lab(hd$learner), lab(ord))
 L <- 0.04
 hl <- function(v, tt) ggplot(hd, aes(col, model, fill = pmax(pmin(.data[[v]], L), -L))) +

@@ -38,15 +38,15 @@ The same files are submitted as Supporting Information S2 of the paper.
   - `decomp-run.R` and `decomp-res.R`: decomposition of benefit error into prediction error and
     cross-arm correlation (30 replicates of the 24 base scenarios with n = 200, seed 3029).
   - `dca-run.R` and `dca-res.R`: treatment decision curves against the truth (30 replicates of the
-    same 24 scenarios, seed 4031) and their figure in Supporting Information S1.
+    same 24 scenarios, seed 4031) and their three figures in Supporting Information S1.
   - `rmst-run.R` and `rmst-res.R`: benefit on the secondary RMST scale, next to the $t^*$ scale, with the
     same fits and truth (30 replicates of the same 24 scenarios, seed 3029), and its S1 table and figure.
 - `armB-real/`: the ACTG 175 example. `actg175-run.R` tunes and evaluates on 2:1 splits,
-  `actg175-res.R` makes Table 4 and Figures 6 to 8, and `actg175-null.R` scores a Kaplan-Meier curve
+  `actg175-res.R` makes Table 4 and Figures 6 to 9, and `actg175-null.R` scores a Kaplan-Meier curve
   without covariates on the same splits (last row of Table 4). `actg175-dca.R` computes the treatment and
-  prognostic decision curves on the same splits, and `actg175-dca-res.R` draws Figure 9 and its
+  prognostic decision curves on the same splits, and `actg175-dca-res.R` draws Figure 10 and its
   supplementary figure. `actg175-rmst.R` scores benefit on the RMST scale up to 2 years on the same
-  splits, and `actg175-rmst-fig.R` draws its S1 figure. The data are taken from the R package BART.
+  splits, and `actg175-rmst-fig.R` draws its two S1 figures. The data are taken from the R package BART.
 - `paper-numbers.R`: every number quoted in the text of the paper and of Supporting Information S1,
   recomputed from the stored results (`results/paper_numbers.csv`). Run from the repository root.
 
@@ -118,5 +118,9 @@ tail -f run-update.log                     # one line per step; per-step logs in
 When `run-update.log` ends with `ALL DONE`, copy `results-update.tar.gz` back and unpack it at the root of
 the author's copy (`tar xzf results-update.tar.gz`), then commit from there.
 
-All runs use fixed seeds through mcstatsim and give the same results on the same package versions.
-The analyses used R 4.5.1 on Linux.
+All runs use fixed seeds through mcstatsim. The main simulation run and all tuning used R 4.5.1. The update
+(survival SVM, super learner, nbsurv refit, all ACTG 175 evaluations, and the decomposition, decision curve
+and RMST simulations) used R 4.6.1 and other versions of some packages, on another computer.
+`design_v2_90reps.rds` records both sets of package versions (`versions`, `versions_add`), and Supporting
+Information S1 gives the checks of their agreement and their limits. Computation times are not comparable
+between the two runs.

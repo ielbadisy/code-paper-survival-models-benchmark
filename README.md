@@ -40,6 +40,8 @@ The same files are submitted as Supporting Information S2 of the paper.
     cross-arm correlation (30 replicates of the 24 base scenarios with n = 200, seed 3029).
   - `dca-run.R` and `dca-res.R`: treatment decision curves against the truth (30 replicates of the
     same 24 scenarios, seed 4031). They give Figure 5 (`figD_dca`) and S1 Figures 4 and 5.
+  - `km-res.R`: observed Kaplan-Meier curves by arm in the two reference trials (S1 Figure 10). They
+    are for description only: the simulation draws new event times.
   - `rmst-run.R` and `rmst-res.R`: benefit on the secondary RMST scale, next to the $t^*$ scale, with the
     same fits and truth (30 replicates of the same 24 scenarios, seed 3029), and its S1 table and figure.
 - `armB-real/`: the ACTG 175 example. `actg175-run.R` tunes and evaluates on 2:1 splits,
@@ -74,6 +76,7 @@ Rscript actg175-dca-res.R
 Rscript actg175-rmst-fig.R
 cd ../armA-rct
 Rscript dca-res.R
+Rscript km-res.R
 Rscript rmst-res.R 30
 cd ..
 Rscript paper-numbers.R

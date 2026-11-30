@@ -32,13 +32,14 @@ The same files are submitted as Supporting Information S2 of the paper.
   - `sim-res.R`: means, Monte Carlo standard errors, ranks, failure rates and timing.
   - `explore-res.R`: paired differences from Cox PH, metric selection, prediction against benefit,
     policy value and true benefit spread (`results/analysis_v2_90reps/`).
-  - `fig-res.R`: Tables 2 and 3 and Figures 1 to 5 (`results/figures_v2_90reps/`) on the 24 core
-    scenarios (n = 200, 30% censoring), plus full-design tables for S1.
+  - `fig-res.R`: Tables 2 and 3, Figures 1 to 4 and S1 Figure 3 (`fig5_policy`, in
+    `results/figures_v2_90reps/`) on the 24 core scenarios (n = 200, 30% censoring), plus full-design
+    tables for S1.
   - `fig-extra.R`: heatmap and nested loop plot of Supporting Information S1.
   - `decomp-run.R` and `decomp-res.R`: decomposition of benefit error into prediction error and
     cross-arm correlation (30 replicates of the 24 base scenarios with n = 200, seed 3029).
   - `dca-run.R` and `dca-res.R`: treatment decision curves against the truth (30 replicates of the
-    same 24 scenarios, seed 4031) and their three figures in Supporting Information S1.
+    same 24 scenarios, seed 4031). They give Figure 5 (`figD_dca`) and S1 Figures 4 and 5.
   - `rmst-run.R` and `rmst-res.R`: benefit on the secondary RMST scale, next to the $t^*$ scale, with the
     same fits and truth (30 replicates of the same 24 scenarios, seed 3029), and its S1 table and figure.
 - `armB-real/`: the ACTG 175 example. `actg175-run.R` tunes and evaluates on 2:1 splits,

@@ -1,4 +1,4 @@
-# armA-rct/add-merge.R -- folds the learners of add-run.R (survsvm, super learner) into the main results,
+# armA-rct/add-merge.R -- folds the learners of add-run.R (survsvm, superlearner) into the main results,
 # and replaces the nbsurv rows by its refit with nbsurv 0.6.1 (prediction independent of the requested times).
 # Checks that coxph_check reproduces coxph on every replicate (benefit_cindex excluded: it samples pairs,
 # so it depends on the RNG position, not on the trial), then archives the 14-learner files.

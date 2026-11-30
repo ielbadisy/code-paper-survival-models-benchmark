@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-update.sh -- reruns everything touched by the 2026-11-26 update (survsvm, super learner, nbsurv 0.6.1):
+# run-update.sh -- reruns everything touched by the 2026-11-26 update (survsvm, superlearner, nbsurv 0.6.1):
 # simulation add-run + merge, ACTG 175 eval/dca/rmst, the three secondary simulations, then every
 # results script and paper-numbers.R. The tuning files are already committed and are not rerun.
 # Run from the repository root, after Rscript install-deps.R:

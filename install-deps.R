@@ -1,5 +1,5 @@
 # install-deps.R -- install the packages used for the runs. CRAN packages first, then the author's
-# GitHub packages pinned to the commits used (2026-11-26: survsvm, super learner and nbsurv 0.6.1 refit).
+# GitHub packages pinned to the commits used (2026-11-26: survsvm, superlearner and nbsurv 0.6.1 refit).
 # The main run of the 14 other learners used older versions, recorded in results/design_v2_90reps.rds.
 # Run once from the bundle root:  Rscript install-deps.R
 

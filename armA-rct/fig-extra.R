@@ -71,7 +71,7 @@ nl <- function(v, yl, tt) {
                                                beta_trt = "Log HR: 0, -0.4, 0.8", cens = "Censoring: 30%, 60%",
                                                n = "n: 100, 200, 400")[f]),
               inherit.aes = FALSE, hjust = 1, vjust = 0.2, size = 2.4) +
-    scale_colour_manual(values = SCOL, name = NULL) + scale_x_continuous(expand = expansion(add = c(48, 1))) +
+    scale_colour_manual(values = SCOL, name = NULL) + scale_x_continuous(expand = expansion(add = c(56, 1))) +
     scale_y_continuous(breaks = function(l) pretty(c(0, l[2]))) +
     labs(x = "Scenario (144 base scenarios, nested as in the steps below the curves)", y = yl, title = tt) + th +
     theme(axis.text.x = element_blank(), panel.grid.major.x = element_blank())

@@ -2,7 +2,8 @@
 # Main text uses the core design (n = 200, 30% censoring, 24 base scenarios); Fig 1 adds n, Fig 4 the
 # stressors against their matched base scenarios. Full-design tables (*_full.csv) go to S1.
 # In: results/sim_raw_<tag>.rds, results/analysis_<tag>/*.csv (from explore-res.R)
-# Out: results/figures_<tag>/fig{1..5}.{pdf,png}, tab1_core.csv, tab1_full.csv, tab2_core.csv, tab2_full.csv
+# Out: results/figures_<tag>/fig{1..5}.{pdf,png}, tab1_core.csv, tab1_full.csv, tab2_core.csv, tab2_full.csv,
+#      tab_cens.csv (30% vs 60% censoring)
 # Run from armA-rct/:  Rscript fig-res.R [tag]
 
 source("../R/res-utils.R")
@@ -17,26 +18,27 @@ cell <- c("dataset", "hazard", "beta_trt", "n", "cens", "stress")
 W <- widen(r, c(cell, "ID", "learner"))
 Z95 <- qnorm(0.975)  # 95% Monte Carlo intervals: estimate +/- Z95 * MCSE
 is_core <- function(d) d$stress == "none" & d$n == 200 & d$cens == 0.3
-# paired difference from Cox PH within replicate: mean and MCSE by `by`
+# paired difference from Cox PH within replicate: mean of scenario means and fixed-scenario MCSE by `by`
 cx <- W[W$learner == "coxph", ]; ix <- match(do.call(paste, W[c(cell, "ID")]), do.call(paste, cx[c(cell, "ID")]))
 pdiff <- function(keep, by, m) {
-  D <- cbind(W[keep, c(by, "learner")], d = W[keep, m] - cx[ix[keep], m]); D <- D[D$learner != "coxph", ]
-  a <- aggregate(d ~ ., D, mean); s <- aggregate(d ~ ., D, function(v) sd(v) / sqrt(length(v)))
-  setNames(cbind(a, s$d), c(by, "learner", m, paste0(m, "_mcse")))
+  D <- cbind(W[keep, c(cell, "learner")], d = W[keep, m] - cx[ix[keep], m]); D <- D[D$learner != "coxph", ]
+  do.call(rbind, lapply(split(D, D[c(by, "learner")], drop = TRUE), function(d) {
+    g <- do.call(paste, d[cell])
+    setNames(data.frame(d[1, c(by, "learner")], smean(d$d, g), mcse(d$d, g)),
+             c(by, "learner", m, paste0(m, "_mcse")))
+  }))
 }
 
 # ---- Table 1: overall performance (mean over cells; slopes as median) ------
 M1 <- c("mae_true", "ibs", "cindex", "dwrange", "benefit_rmse", "benefit_cindex", "policy_regret", "secs")
-# MCSE of a mean over a fixed set of scenarios: scenarios are design points, not a sample
-mcse <- function(v, g) sqrt(sum(tapply(v, g, function(x) var(x, na.rm = TRUE) / sum(!is.na(x))))) /
-  length(unique(g))
 tab1 <- function(V) {
   cm <- aggregate(V[M1], V[c(cell, "learner")], mean, na.rm = TRUE)
   g <- do.call(paste, V[cell]); ii <- split(seq_len(nrow(V)), V$learner)
   se <- function(m) sapply(ii, function(i) mcse(V[i, m], g[i]))
   t1 <- aggregate(cm[M1], cm["learner"], mean, na.rm = TRUE)
   t1$cal_slope_true <- tapply(V$cal_slope_true, V$learner, median, na.rm = TRUE)[t1$learner]
-  t1$benefit_cal_slope <- tapply(V$benefit_cal_slope, V$learner, median, na.rm = TRUE)[t1$learner]
+  z <- !zero_ben(V)
+  t1$benefit_cal_slope <- tapply(V$benefit_cal_slope[z], V$learner[z], median, na.rm = TRUE)[t1$learner]
   t1$rank_pred <- rank(t1$mae_true); t1$rank_benefit <- rank(t1$benefit_rmse)
   t1$mae_true_mcse <- signif(se("mae_true")[t1$learner], 2)
   t1$benefit_rmse_mcse <- signif(se("benefit_rmse")[t1$learner], 2)
@@ -46,6 +48,14 @@ tab1 <- function(V) {
 }
 write.csv(tab1(W), file.path(OUT, "tab1_full.csv"), row.names = FALSE)
 t1 <- tab1(W[is_core(W), ]); write.csv(t1, file.path(OUT, "tab1_core.csv"), row.names = FALSE)
+
+# ---- Censoring: 30% vs 60%, base scenarios at all n, ranks among the non-oracle learners ----
+cm <- W[W$stress == "none" & W$learner != "cox_spec", ]
+cm <- aggregate(cm[c("mae_true", "benefit_rmse")], cm[c(cell, "learner")], mean, na.rm = TRUE)
+cm <- aggregate(cm[c("mae_true", "benefit_rmse")], cm[c("learner", "cens")], mean)
+cm$rank_pred <- ave(cm$mae_true, cm$cens, FUN = rank)
+cm$rank_benefit <- ave(cm$benefit_rmse, cm$cens, FUN = rank)
+write.csv(cm, file.path(OUT, "tab_cens.csv"), row.names = FALSE)
 
 # ---- Fig 1: accuracy vs truth relative to Cox PH, by training size ---------
 p1d <- pdiff(W$stress == "none" & W$cens == 0.3, "n", "mae_true")

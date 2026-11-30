@@ -10,18 +10,19 @@ W <- widen(r, c(cell, "ID", "learner"))
 key <- do.call(paste, W[c(cell,"ID")])
 out <- function(x, f) write.csv(x, file.path(OUT, f), row.names = FALSE)
 
-# 1. paired difference vs coxph (same replicate), mean and MCSE, by dataset x hazard
+# 1. paired difference vs coxph (same replicate): mean of scenario means and its fixed-scenario MCSE.
+# By dataset x hazard and by n: base scenarios only. By stress: all scenarios, split by stressor
 M <- c("mae_true","ibs","dwrange","benefit_rmse","benefit_cindex","policy_regret","policy_gain")
 cx <- W[W$learner == "coxph", ]; i <- match(key, do.call(paste, cx[c(cell,"ID")]))
 D <- cbind(W[c(cell,"ID","learner")], W[M] - cx[i, M])
-pd <- function(by) {
-  a <- aggregate(D[M], D[by], function(v) mean(v, na.rm = TRUE))
-  s <- aggregate(D[M], D[by], function(v) sd(v, na.rm = TRUE) / sqrt(sum(!is.na(v))))
-  names(s)[-seq_along(by)] <- paste0(M, "_mcse"); merge(a, s)
-}
-p1 <- pd(c("learner","dataset","hazard")); out(p1, "paired_vs_coxph_dataset_hazard.csv")
-p2 <- pd(c("learner","n")); out(p2, "paired_vs_coxph_n.csv")
-p3 <- pd(c("learner","stress")); out(p3, "paired_vs_coxph_stress.csv")
+pd <- function(by, D) do.call(rbind, lapply(split(D, D[rev(by)], drop = TRUE), function(d) {
+  g <- do.call(paste, d[cell])
+  data.frame(d[1, by], lapply(d[M], smean, g), setNames(lapply(d[M], mcse, g), paste0(M, "_mcse")))
+}))
+D0 <- D[D$stress == "none", ]
+p1 <- pd(c("learner","dataset","hazard"), D0); out(p1, "paired_vs_coxph_dataset_hazard.csv")
+p2 <- pd(c("learner","n"), D0); out(p2, "paired_vs_coxph_n.csv")
+p3 <- pd(c("learner","stress"), D); out(p3, "paired_vs_coxph_stress.csv")
 
 # 2. A3: within each cell-rep, does the learner an analyst picks on data metrics match the truth?
 pick <- function(sc, best = min) do.call(rbind, lapply(split(W, key), function(d) {

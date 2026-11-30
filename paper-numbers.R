@@ -141,6 +141,24 @@ put(decomp_r2_mean = mean(ds$r2_pe), rg("decomp_r2_null", tapply(n0$r2_pe, n0$da
     rg("pro_rho_shrink", at(dp, c("glmnet", "coxboost"), "rho")), pro_rho_oracle = at(dp, "cox_spec", "rho"),
     pro_bmse_ratio = at(dp, "cox_spec", "bmse") / at(dp, "glmnet", "bmse"))
 
+# super learner: ranks among the non-oracle learners, decomposition against CoxBoost, weights at t*
+nr <- function(t) { t <- t[t$learner != "cox_spec", ]
+  data.frame(pred = rank(t$rank_pred), ben = rank(t$rank_benefit), row.names = t$learner) }
+nc <- nr(t1); nf <- nr(tf); hz <- apply(mh[rownames(mh) != "cox_spec", ], 2, rank)["superlearner", ]
+for (l in c("superlearner", "rpsurv_tve")) {
+  k <- paste0("nor_", c(superlearner = "sl", rpsurv_tve = "rptve")[[l]], "_")
+  out[paste0(k, c("core_pred", "core_ben", "full_pred", "full_ben"))] <- unlist(c(nc[l, ], nf[l, ])) }
+put(n_nonoracle = nrow(nc), n_top3_both_core = sum(pmax(nc$pred, nc$ben) <= 3),
+    n_top3_both_full = sum(pmax(nf$pred, nf$ben) <= 3),
+    rg("nor_sl_ph_pred", hz[c("dec", "const", "inc")]), nor_sl_nph_pred = hz[["nph"]])
+for (l in c("superlearner", "coxboost")) for (k in c("pe", "rho")) {
+  out[[paste0("pbc_", k, "_", l)]] <- at(db, l, k); out[[paste0("pro_", k, "_", l)]] <- at(dp, l, k) }
+sw <- rd(paste0(AN, "sl_weights.csv")); sw <- sw[sw$n == 200 & sw$cens == 0.3 & sw$stress == "none", ]
+wc <- tapply(sw$weight, sw$learner, mean); wh <- tapply(sw$weight, list(sw$learner, sw$hazard), mean)
+put(slw_max = max(wc), slw_glmnet = wc[["glmnet"]], slw_svm = wc[["survsvm"]], slw_mlp = wc[["densemlp"]],
+    slw_bart = wc[["bart"]], slw_nph_svm = wh["survsvm", "nph"], slw_nph_rptve = wh["rpsurv_tve", "nph"],
+    slw_nph_glmnet = wh["glmnet", "nph"], rg("slw_ph_glmnet", wh["glmnet", c("dec", "const", "inc")]))
+
 f2 <- rd(paste0(FG, "fig2b_medians.csv")); fn <- f2[f2$stress == "none", ]
 put(agree_neg = fn$rho_rmse[fn$beta_trt == -0.4], agree_pos = fn$rho_rmse[fn$beta_trt == 0.8],
     agree_null = fn$rho_rmse[fn$beta_trt == 0], rg("agree_stress", f2$rho_rmse[f2$stress != "none"]))

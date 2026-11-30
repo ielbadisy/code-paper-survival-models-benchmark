@@ -7,7 +7,7 @@
 #         benefit calibration (quintiles of predicted benefit, KM arm difference),
 #         policy value of "treat if predicted benefit > 0" (KM within rule-concordant arms).
 # Out: results/tuned_actg175.rds, results/raw_actg175.rds
-# Super learner (common.R) on the tuned non-oracle library, weights at TIMES (cox_int not in the library).
+# Superlearner (common.R) on the tuned non-oracle library, weights at TIMES (cox_int not in the library).
 # Run from armB-real/:  OMP_NUM_THREADS=1 Rscript actg175-run.R tune|eval <cores> [splits|learners]
 #   tune with [learners] (comma-separated) tunes only those and merges them into tuned_actg175.rds
 
@@ -31,7 +31,7 @@ K <- match(TSTAR, TIMES)
 split3 <- function() { i <- unlist(lapply(split(seq_len(nrow(D)), D$trt), function(j) sample(j,
   round(length(j) / 3))))
   list(train = D[-i, ], test = D[i, ]) }
-# frozen tuning, plus the super learner's library tuning and weight times
+# frozen tuning, plus the superlearner's library tuning and weight times
 tuned <- function() { u <- readRDS("results/tuned_actg175.rds"); u$superlearner <- list(hp = u, times = TIMES); u }
 fitl <- function(l, train, hp) fit_any(if (l == "cox_int") "cox_spec" else l, train, REF, hp)
 km <- function(d, t = TSTAR) if (!nrow(d)) NA_real_ else

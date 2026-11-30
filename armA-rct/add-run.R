@@ -1,8 +1,8 @@
-# armA-rct/add-run.R -- learners added after the main run: survsvm and the super learner, scored on
+# armA-rct/add-run.R -- learners added after the main run: survsvm and the superlearner, scored on
 # the same trials as sim-run.R. runsim gives each (replicate, scenario) job its own RNG stream, and
 # both trials are drawn before any fit, so the grid, seed and replicate count of sim-run.R reproduce
 # its trials exactly; coxph is refitted as "coxph_check" to verify this.
-# Super learner: time-specific NNLS stacking of the 14 tuned non-oracle learners (common.R), weights
+# Superlearner: time-specific NNLS stacking of the 14 tuned non-oracle learners (common.R), weights
 # from 5-fold out-of-fold predictions on the training trial, then applied to their full-data fits.
 # Its mean weight per base learner at t* is kept as metric w_<learner>.
 # nbsurv is refitted too: from nbsurv 0.6.1 its prediction at a time no longer depends on the other
@@ -48,7 +48,7 @@ add_one <- function(dataset, hazard, beta_trt, n, cens, stress, cens_b) {
     v <- sc(sl_combine(W, g("S"), seq_along(times)), sl_combine(W, g("P1"), 5), sl_combine(W, g("P0"), 5))
     w <- setNames(rep(0, length(SL_LIB)), paste0("w_", SL_LIB)); w[paste0("w_", rownames(W))] <- W[, 5]
     c(v, w) }, error = function(e) NA_ROW)
-  # super learner time = library full fits + cross-fitting
+  # superlearner time = library full fits + cross-fitting
   do.call(rbind, c(out, list(row("superlearner", sl, el() - t0))))
 }
 

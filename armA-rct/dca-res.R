@@ -11,7 +11,7 @@ OUT <- "results/figures_v2_90reps"
 LAB <- c(optimal = "Optimal rule (headroom)", coxph = "Cox PH", cox_spec = "Cox, true form",
          glmnet = "Ridge/lasso Cox",
          bart = "BART", rpsurv_tve = "Royston-Parmar TVE", rsf = "Random survival forest",
-         survsvm = "Survival SVM", superlearner = "Super learner")
+         survsvm = "Survival SVM", superlearner = "Superlearner")
 SCOL <- setNames(c("black", "grey30", "#009E73", "#56B4E9", "#D55E00", "#053061", "#CC79A7",
                    "#7B3294", "#E6AB02"), LAB)
 

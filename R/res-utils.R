@@ -6,7 +6,7 @@ LAB <- c(coxph = "Cox PH", cox_spec = "Cox, true form", glmnet = "Ridge/lasso Co
          rpsurv = "Royston-Parmar", rpsurv_tve = "Royston-Parmar TVE", nbsurv = "Naive Bayes",
          fastgbm = "GBM (fastgbm)", densemlp = "Neural net (MLP)", bart = "BART", xgboost = "XGBoost",
          rsf = "Random survival forest", orsf = "Oblique RSF", blackboost = "Tree boosting (mboost)",
-         cox_int = "Cox, all trt interactions", survsvm = "Survival SVM", superlearner = "Super learner")
+         cox_int = "Cox, all trt interactions", survsvm = "Survival SVM", superlearner = "Superlearner")
 FAM_COL <- c("Regression" = "#2166AC", "Machine learning" = "#D6604D", "Ensemble" = "#4D4D4D")
 fam <- function(l) factor(ifelse(l %in% COX, "Regression", ifelse(l == "superlearner", "Ensemble", "Machine learning")),
                           names(FAM_COL))

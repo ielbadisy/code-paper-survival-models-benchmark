@@ -21,7 +21,7 @@ The same files are submitted as Supporting Information S2 of the paper.
   - `sim-run.R`: evaluation on 90 replicates per scenario (seed 2028). Output
     `results/sim_raw_v2_90reps.rds` (one row per scenario, replicate, learner and measure).
   - `add-run.R` and `add-merge.R`: the two learners added after the main run, the survival support
-    vector machine and the super learner (time-specific NNLS stacking of the 14 non-oracle learners,
+    vector machine and the superlearner (time-specific NNLS stacking of the 14 non-oracle learners,
     5-fold out-of-fold weights), scored on the same trials (same seed and design). `add-merge.R` checks
     that the refitted Cox PH reproduces the main run, writes the mean weights
     (`results/analysis_v2_90reps/sl_weights.csv`) and adds both learners to `sim_raw_v2_90reps.rds`.
@@ -95,7 +95,7 @@ Rscript tune-run.R <cores>          # tuning, under 10 CPU hours
 Rscript sim-run.R 90 <cores>        # evaluation, about 60 CPU hours
 Rscript tune-run.R <cores> 10 survsvm  # tuning of the added survival SVM
 Rscript tune-run.R <cores> 10 nbsurv   # retuning of nbsurv 0.6.1
-Rscript add-run.R 90 <cores>        # survival SVM and super learner, about 90 CPU hours
+Rscript add-run.R 90 <cores>        # survival SVM and superlearner, about 90 CPU hours
 Rscript add-merge.R
 cd ../armB-real
 Rscript actg175-run.R tune <cores>
@@ -109,7 +109,7 @@ Rscript rmst-run.R 30 <cores>
 Rscript dgp-check.R
 ```
 
-The update of 2026-11-26 (survival SVM, super learner, nbsurv 0.6.1 refit) reruns in one go, with the
+The update of 2026-11-26 (survival SVM, superlearner, nbsurv 0.6.1 refit) reruns in one go, with the
 tuning files already in `results/`. It commits nothing and packs every changed result file into
 `results-update.tar.gz`. On another machine, from a clone or from a bundle of this repository
 (`git bundle create benchmark-run.bundle HEAD main`):
@@ -126,7 +126,7 @@ When `run-update.log` ends with `ALL DONE`, copy `results-update.tar.gz` back an
 the author's copy (`tar xzf results-update.tar.gz`), then commit from there.
 
 All runs use fixed seeds through mcstatsim. The main simulation run and all tuning used R 4.5.1. The update
-(survival SVM, super learner, nbsurv refit, all ACTG 175 evaluations, and the decomposition, decision curve
+(survival SVM, superlearner, nbsurv refit, all ACTG 175 evaluations, and the decomposition, decision curve
 and RMST simulations) used R 4.6.1 and other versions of some packages, on another computer.
 `design_v2_90reps.rds` records both sets of package versions (`versions`, `versions_add`). For nbsurv,
 `versions` gives 0.6.1, the version of the refit. The original version (0.6.0) is recorded only in

@@ -1,6 +1,6 @@
 "model","family","learner","mae_true","ibs","cindex","dwrange","benefit_rmse","benefit_cindex","policy_regret","secs","cal_slope_true","benefit_cal_slope","rank_pred","rank_benefit","mae_true_mcse","benefit_rmse_mcse"
 "CoxBoost","Regression","coxboost",0.075,0.156,0.708,0.117,0.118,0.654,0.02,1.212,0.948,0.911,1,7,9.1e-05,0.00026
-"Super learner","Ensemble","superlearner",0.075,0.156,0.705,0.117,0.104,0.694,0.011,42.057,0.982,1.257,2,2,1e-04,0.00021
+"Superlearner","Ensemble","superlearner",0.075,0.156,0.705,0.117,0.104,0.694,0.011,42.057,0.982,1.257,2,2,1e-04,0.00021
 "Ridge/lasso Cox","Regression","glmnet",0.076,0.156,0.71,0.116,0.118,0.656,0.021,0.482,1.049,1.089,3,8,0.00011,0.00025
 "Cox, true form","Regression","cox_spec",0.078,0.159,0.703,0.117,0.104,0.814,0.008,0.174,0.833,0.697,4,3,0.00013,0.00037
 "Royston-Parmar TVE","Regression","rpsurv_tve",0.079,0.159,0.698,0.118,0.113,0.663,0.013,2.025,0.826,0.629,5,5,0.00012,0.00026

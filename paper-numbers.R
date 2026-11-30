@@ -159,7 +159,7 @@ put(decomp_r2_mean = mean(ds$r2_pe), rg("decomp_r2_null", tapply(n0$r2_pe, n0$da
     rg("pro_rho_shrink", at(dp, c("glmnet", "coxboost"), "rho")), pro_rho_oracle = at(dp, "cox_spec", "rho"),
     pro_bmse_ratio = at(dp, "cox_spec", "bmse") / at(dp, "glmnet", "bmse"))
 
-# super learner: ranks among the non-oracle learners, decomposition against CoxBoost, weights at t*
+# superlearner: ranks among the non-oracle learners, decomposition against CoxBoost, weights at t*
 nr <- function(t) { t <- t[t$learner != "cox_spec", ]
   data.frame(pred = rank(t$rank_pred), ben = rank(t$rank_benefit), row.names = t$learner) }
 nc <- nr(t1); nf <- nr(tf); hz <- apply(mh[rownames(mh) != "cox_spec", ], 2, rank)["superlearner", ]

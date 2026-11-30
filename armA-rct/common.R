@@ -110,7 +110,7 @@ predict_any <- function(obj, newdata, times) {
                           times = times, type = "risk"), nrow(newdata), length(times)))
   as.matrix(predict(obj, newdata = newdata, times = times))
 }
-# super learner: time-specific NNLS stacking (survalis) of the tuned non-oracle learners, with weights
+# superlearner: time-specific NNLS stacking (survalis) of the tuned non-oracle learners, with weights
 # estimated from out-of-fold predictions on the training trial; a learner failing in any fold is dropped
 SL_LIB <- setdiff(LEARNERS, "cox_spec"); SL_FOLDS <- 5L
 oof_preds <- function(train, ref, hp, times) {

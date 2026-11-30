@@ -121,6 +121,7 @@ the author's copy (`tar xzf results-update.tar.gz`), then commit from there.
 All runs use fixed seeds through mcstatsim. The main simulation run and all tuning used R 4.5.1. The update
 (survival SVM, super learner, nbsurv refit, all ACTG 175 evaluations, and the decomposition, decision curve
 and RMST simulations) used R 4.6.1 and other versions of some packages, on another computer.
-`design_v2_90reps.rds` records both sets of package versions (`versions`, `versions_add`), and Supporting
-Information S1 gives the checks of their agreement and their limits. Computation times are not comparable
-between the two runs.
+`design_v2_90reps.rds` records both sets of package versions (`versions`, `versions_add`). For nbsurv,
+`versions` gives 0.6.1, the version of the refit. The original version (0.6.0) is recorded only in
+`armA-rct/results/archive/design_v2_90reps_14learners.rds`. Supporting Information S1 gives the checks of
+agreement between the two runs and their limits. Computation times are not comparable between the two runs.

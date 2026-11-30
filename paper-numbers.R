@@ -29,18 +29,25 @@ pts <- function(x) 100 * x
 ## Methods: design ---------------------------------------------------------------------------
 ref <- lapply(c(pbc = "pbc", prostate = "prostate"), load_reference)
 g <- readRDS(paste0(A, "design_v2_90reps.rds"))$grid
+zb <- g$dataset == "pbc" & g$beta_trt == 0 & g$hazard != "nph"  # true benefit 0 for every patient
 base <- g$stress == "none"; core <- base & g$n == 200 & g$cens == 0.3
 put(pbc_n = nrow(ref$pbc$X), pbc_p = ncol(ref$pbc$X), pro_n = nrow(ref$prostate$X),
     pro_p = ncol(ref$prostate$X), n_base = sum(base), n_stress = sum(!base), n_scen = nrow(g),
-    n_core = sum(core), n_matched = nrow(unique(g[!base, c("dataset", "hazard")])))
+    n_core = sum(core),
+    n_core_ben = sum(core & !zb), n_full_ben = sum(!zb), n_zero_core = sum(core & zb), n_zero_full = sum(zb),
+    n_matched = nrow(unique(g[!base, c("dataset", "hazard")])))
 
 dg <- rd(paste0(A, "dgp_check.csv"))
-put(rg("dgp_cens", dg$cens), dgp_truth_max = max(dg$truth_vs_latent),
+put(n_dgp_check = nrow(dg), rg("dgp_cens", dg$cens), dgp_truth_max = max(dg$truth_vs_latent),
     rg("dgp_km_censdep", dg$km_vs_truth[dg$stress == "censdep"]))
 
 tb <- rd(paste0(AN, "true_benefit_spread.csv")); tp <- tb[tb$dataset == "prostate", ]
-put(rg("pro_sd_b", tp$sd_b), pro_harmed_max_null = max(tp$harmed[tp$beta_trt == 0]),
-    pro_harmed_max = max(tp$harmed))
+t0 <- tb[tb$beta_trt == 0 & tb$cens == 0.3, ]
+z0 <- function(d, h, col) t0[[col]][t0$dataset == d & (t0$hazard == "nph") == h]
+put(rg("pro_sd_b", tp$sd_b), pro_harmed_max = max(tp$harmed),
+    pro_harmed_b0_ph = max(z0("prostate", FALSE, "harmed")),
+    pro_harmed_b0_nph = z0("prostate", TRUE, "harmed"), pbc_harmed_b0_nph = z0("pbc", TRUE, "harmed"),
+    pbc_q10_b0_nph = z0("pbc", TRUE, "q10"), pbc_q90_b0_nph = z0("pbc", TRUE, "q90"))
 
 # later tuning runs (survsvm added, nbsurv retuned) replace the entries of their learners
 tu <- readRDS(paste0(A, "tune_raw_v2.rds"))
@@ -113,6 +120,17 @@ put(sel_rho_ibs = b2("ibs", "rho"), sel_loss_ibs = b2("ibs", "mae_loss"),
     sel_ratio_nph = b2("harrell_c", "loss_nph") / b2("ibs", "loss_nph"),
     sel_rho_uno = b2("uno_c", "rho"), sel_rho_dw = b2("dwrange", "rho"),
     sel_rho_mcse_max = max(t2$rho_mcse), sel_loss_mcse_max = max(t2$loss_mcse))
+# the same choice without the oracle, which an analyst cannot fit (core scenarios, mean over replicates)
+wn <- r[r$metric %in% c("mae_true", "benefit_rmse", "ibs", "dwrange", "uno_c", "cindex") &
+          r$stress == "none" & r$n == 200 & r$cens == 0.3 & r$learner != "cox_spec", ]
+wn$k <- with(wn, paste(dataset, hazard, beta_trt, ID))
+wn <- tapply(wn$value, list(wn$k, wn$learner, wn$metric), mean)
+xs <- function(m, s) {
+  j <- cbind(seq_len(nrow(wn)), apply(s * wn[, , m], 1, which.min))
+  c(mae = mean(wn[, , "mae_true"][j] - apply(wn[, , "mae_true"], 1, min, na.rm = TRUE)),
+    ben = mean(wn[, , "benefit_rmse"][j] - apply(wn[, , "benefit_rmse"], 1, min, na.rm = TRUE))) }
+no <- mapply(xs, c(ibs = "ibs", dw = "dwrange", uno = "uno_c", harrell = "cindex"), c(1, 1, -1, -1))
+put(as.list(setNames(c(no), paste0("selno_", rownames(no)[row(no)], "_", colnames(no)[col(no)]))))
 
 ## Results: individual treatment benefit -----------------------------------------------------
 bv <- rd(paste0(FG, "biplot_variance.csv"))
@@ -162,7 +180,24 @@ put(slw_max = max(wc), slw_glmnet = wc[["glmnet"]], slw_svm = wc[["survsvm"]], s
 f2 <- rd(paste0(FG, "fig2b_medians.csv")); fn <- f2[f2$stress == "none", ]
 put(agree_neg = fn$rho_rmse[fn$beta_trt == -0.4], agree_pos = fn$rho_rmse[fn$beta_trt == 0.8],
     agree_null = fn$rho_rmse[fn$beta_trt == 0], rg("agree_stress", f2$rho_rmse[f2$stress != "none"]))
-for (l in c("coxph", "bart", "fastgbm", "orsf", "rsf", "survsvm", "superlearner"))
+pc <- rd(paste0(AN, "pred_vs_benefit_rank_cor.csv"))
+pc <- pc[pc$beta_trt == 0 & pc$n == 200 & pc$cens == 0.3 & pc$stress == "none", ]
+for (d in c("pbc", "prostate")) { i <- pc$dataset == d
+  put(rg(paste0("agree0_", d, "_ph"), pc$rho_rmse[i & pc$hazard != "nph"]))
+  out[[paste0("agree0_", d, "_nph")]] <- pc$rho_rmse[i & pc$hazard == "nph"] }
+tc <- rd(paste0(FG, "tab_cens.csv")); c6 <- tc[tc$cens == 0.6, ]; c3 <- tc[tc$cens == 0.3, ]
+c6 <- c6[match(c3$learner, c6$learner), ]
+put(cens60_pred_glmnet = at(c6, "glmnet", "rank_pred"), cens60_ben_glmnet = at(c6, "glmnet", "rank_benefit"),
+    cens60_pred_sl = at(c6, "superlearner", "rank_pred"),
+    cens60_ben_sl = at(c6, "superlearner", "rank_benefit"),
+    cens30_ben_glmnet = at(c3, "glmnet", "rank_benefit"),
+    n_top3_both_30 = sum(pmax(c3$rank_pred, c3$rank_benefit) <= 3),
+    n_top3_both_60 = sum(pmax(c6$rank_pred, c6$rank_benefit) <= 3),
+    cens_rho_pred = cor(c3$rank_pred, c6$rank_pred), cens_rho_ben = cor(c3$rank_benefit, c6$rank_benefit))
+t1n <- t1[t1$learner != "cox_spec", ]
+put(bslope_best_is_glmnet =
+      as.numeric(t1n$learner[which.min(abs(t1n$benefit_cal_slope - 1))] == "glmnet"))
+for (l in c("coxph", "glmnet", "bart", "fastgbm", "orsf", "rsf", "survsvm", "superlearner"))
   out[[paste0("bslope_", l)]] <- at(t1, l, "benefit_cal_slope")
 
 f4 <- rd(paste0(FG, "fig4_data.csv")); st <- function(k) f4[f4$stress == k, ]
@@ -302,7 +337,9 @@ put(rg("H_neg", hb(-0.4)), H_pos_max = max(hb(0.8)), rg("H_null", hb(0)),
     pbc_pe_bart = at(db, "bart", "pe"), pbc_pe_coxph = at(db, "coxph", "pe"),
     pbc_rho_bart = at(db, "bart", "rho"), pbc_rho_coxph = at(db, "coxph", "rho"),
     pbc_bmse_bart = at(db, "bart", "bmse"), pbc_bmse_coxph = at(db, "coxph", "bmse"),
-    pbc_null_rank_rho = mean(n0$rho_rank[n0$dataset == "pbc"]), decomp_gap_max = max(abs(dl$gap)))
+    pbc_b0_rank_rho_ph = mean(n0$rho_rank[n0$dataset == "pbc" & n0$hazard != "nph"]),
+    pbc_b0_rank_rho_nph = n0$rho_rank[n0$dataset == "pbc" & n0$hazard == "nph"],
+    decomp_gap_max = max(abs(dl$gap)))
 
 o <- unlist(out)
 dir.create("results", showWarnings = FALSE)

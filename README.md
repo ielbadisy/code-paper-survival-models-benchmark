@@ -33,8 +33,10 @@ The same files are submitted as Supporting Information S2 of the paper.
   - `explore-res.R`: paired differences from Cox PH, metric selection, prediction against benefit,
     policy value and true benefit spread (`results/analysis_v2_90reps/`).
   - `fig-res.R`: Tables 2 and 3, Figures 1 to 4 and S1 Figure 3 (`fig5_policy`, in
-    `results/figures_v2_90reps/`) on the 24 core scenarios (n = 200, 30% censoring), plus full-design
-    tables for S1.
+    `results/figures_v2_90reps/`) on the 24 core scenarios (n = 200, 30% censoring), plus the
+    full-design tables and the comparison of 30% and 60% censoring (`tab_cens.csv`) for S1. Medians of
+    benefit slopes leave out the scenarios where the true benefit is zero for every patient. MCSEs treat
+    the scenarios as fixed (`mcse` in `R/res-utils.R`).
   - `fig-extra.R`: heatmap and nested loop plot of Supporting Information S1.
   - `decomp-run.R` and `decomp-res.R`: decomposition of benefit error into prediction error and
     cross-arm correlation (30 replicates of the 24 base scenarios with n = 200, seed 3029).
@@ -46,8 +48,8 @@ The same files are submitted as Supporting Information S2 of the paper.
     same fits and truth (30 replicates of the same 24 scenarios, seed 3029), and its S1 table and figure.
 - `armB-real/`: the ACTG 175 example. `actg175-run.R` tunes and evaluates on 2:1 splits,
   `actg175-res.R` makes Table 4 and Figures 6 to 9, and `actg175-null.R` scores a Kaplan-Meier curve
-  without covariates on the same splits (last row of Table 4). `actg175-dca.R` computes the treatment and
-  prognostic decision curves on the same splits, and `actg175-dca-res.R` draws Figure 10 and its
+  without covariates on 50 splits that it draws in the same way (last row of Table 4).
+  `actg175-dca.R` computes the treatment and prognostic decision curves on the same splits, and `actg175-dca-res.R` draws Figure 10 and its
   supplementary figure. `actg175-rmst.R` scores benefit on the RMST scale up to 2 years on the same
   splits, and `actg175-rmst-fig.R` draws its two S1 figures. The data are taken from the R package BART.
 - `paper-numbers.R`: every number quoted in the text of the paper and of Supporting Information S1,
@@ -69,6 +71,7 @@ Rscript sim-res.R v2_90reps
 Rscript explore-res.R v2_90reps
 Rscript fig-res.R v2_90reps
 Rscript fig-extra.R v2_90reps
+Rscript decomp-res.R
 cd ../armB-real
 Rscript actg175-res.R 50
 Rscript actg175-null.R

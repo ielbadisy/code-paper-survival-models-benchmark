@@ -47,6 +47,15 @@ save <- function(p, f, w, h) {
   ggsave(file.path(OUT, paste0(f, ".pdf")), p, width = w, height = h)
   ggsave(file.path(OUT, paste0(f, ".png")), p, width = w, height = h, dpi = 200, bg = "white")
 }
+# MCSE of a mean of scenario means: scenarios g are design points, not a sample. Scenarios where v is
+# never defined (c-for-benefit when the true benefit is 0 for every patient) are left out
+mcse <- function(v, g) {
+  k <- !is.na(v); v <- v[k]; g <- as.character(g[k])
+  sqrt(sum(tapply(v, g, function(x) var(x) / length(x)))) / length(unique(g))
+}
+smean <- function(v, g) mean(tapply(v, as.character(g), mean, na.rm = TRUE), na.rm = TRUE)
+# scenarios where the true benefit is exactly 0 for every patient: no benefit slope or c-for-benefit
+zero_ben <- function(d) d$dataset == "pbc" & d$beta_trt == 0 & d$hazard != "nph"
 # one column per metric, one row per id combination
 widen <- function(d, id, tv = "metric") {
   w <- reshape(d[c(id, tv, "value")], idvar = id, timevar = tv, direction = "wide")

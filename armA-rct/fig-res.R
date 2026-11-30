@@ -160,7 +160,7 @@ f4 <- ggplot(p4, aes(stress, benefit_rmse, colour = family)) + geom_hline(yinter
   theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 7))
 save(f4, "fig4_stress_benefit", 6.5, 8.1)
 
-# ---- Fig 5: treatment rules -------------------------------------------------
+# ---- S1 Fig 3: treatment rules without a cost (file fig5_policy) -------------------------------------------------
 # prostate core scenarios only: in PBC the headroom is zero (Appendix A)
 pr <- is_core(W) & W$dataset == "prostate"
 p5 <- aggregate(cbind(policy_regret, policy_gain) ~ learner + beta_trt, W[pr, ], mean)

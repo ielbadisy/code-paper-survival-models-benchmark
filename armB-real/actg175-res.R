@@ -47,30 +47,31 @@ cal <- function(px) {
   q <- function(p) function(v) quantile(v, p, na.rm = TRUE)
   m <- aggregate(cbind(pred, obs) ~ learner + bin, w, mean)
   m$lo <- aggregate(obs ~ learner + bin, w, q(0.1))$obs; m$hi <- aggregate(obs ~ learner + bin, w, q(0.9))$obs
-  m$model <- factor(lab(m$learner), lab(tb$learner)); m$family <- fam(m$learner); m
+  m$model <- mf(m$learner); m$family <- fam(m$learner); m
 }
 cs <- cal("calS")
 f8 <- ggplot(cs, aes(pred, obs, colour = family, fill = family)) +
   geom_abline(slope = 1, intercept = 0, colour = "grey50", linetype = 2) +
   geom_ribbon(aes(ymin = lo, ymax = hi), alpha = 0.15, colour = NA) + geom_line(linewidth = 0.7) +
     geom_point(size = 1.3) +
-  facet_wrap(~ model, ncol = 5, labeller = WL) + scale_colour_manual(values = FAM_COL, name = NULL) +
-  scale_fill_manual(values = FAM_COL, name = NULL) + coord_equal(xlim = c(0.4, 1), ylim = c(0.4, 1)) +
+  scale_colour_manual(values = FAM_COL, name = NULL) + scale_fill_manual(values = FAM_COL, name = NULL) +
+  scale_x_continuous(breaks = c(0.4, 0.6, 0.8)) + scale_y_continuous(breaks = c(0.4, 0.6, 0.8, 1)) +
+  coord_cartesian(xlim = c(0.3, 1), ylim = c(0.3, 1)) +
   labs(x = "Predicted event-free survival at 2 years (decile mean)",
-       y = "Observed (Kaplan-Meier) in held-out third") + th
-save(f8, "fig8_actg175_calibration", 6.5, 6.4)
+       y = "Observed (Kaplan-Meier) in held-out third") + th + sq(cs$model)
+save(f8, "fig8_actg175_calibration", 6.5, 7.8)
 
 cb <- cal("calB")
 f9 <- ggplot(cb, aes(pred * 100, obs * 100, colour = family, fill = family)) +
   geom_abline(slope = 1, intercept = 0, colour = "grey50", linetype = 2) + geom_hline(yintercept = 0,
     linewidth = 0.3) +
   geom_ribbon(aes(ymin = lo * 100, ymax = hi * 100), alpha = 0.15, colour = NA) + geom_line(linewidth = 0.7) +
-  geom_point(size = 1.3) + facet_wrap(~ model, ncol = 5, labeller = WL) +
+  geom_point(size = 1.3) +
   scale_colour_manual(values = FAM_COL, name = NULL) +
   scale_fill_manual(values = FAM_COL, name = NULL) +
   labs(x = "Predicted benefit of ZDV + ddI at 2 years (quintile mean, points)",
-       y = "Observed benefit (KM difference, points)") + th
-save(f9, "fig9_actg175_benefit_calibration", 6.5, 6)
+       y = "Observed benefit (KM difference, points)") + th + sq(cb$model)
+save(f9, "fig9_actg175_benefit_calibration", 6.5, 7.8)
 
 # ---- fig 6: Kaplan-Meier by arm, the average effect the learners are asked to individualise ----
 suppressMessages(library(survival)); data(ACTG175, package = "BART"); A <- subset(ACTG175, arms %in% 0:1)

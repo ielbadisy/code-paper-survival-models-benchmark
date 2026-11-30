@@ -50,14 +50,16 @@ t1 <- tab1(W[is_core(W), ]); write.csv(t1, file.path(OUT, "tab1_core.csv"), row.
 # ---- Fig 1: accuracy vs truth relative to Cox PH, by training size ---------
 p1d <- pdiff(W$stress == "none" & W$cens == 0.3, "n", "mae_true")
 write.csv(p1d, file.path(OUT, "fig1_data.csv"), row.names = FALSE)
-p1d$model <- factor(lab(p1d$learner), lab(t1$learner)); p1d$family <- fam(p1d$learner)
+p1d <- add_ref(p1d, "n", "mae_true")  # plot only, not in fig1_data.csv
+p1d$model <- mf(p1d$learner, LABR); p1d$family <- fam(p1d$learner)
 f1 <- ggplot(p1d, aes(factor(n), mae_true, group = model, colour = family)) +
   geom_hline(yintercept = 0, linewidth = 0.4) +
   geom_line(linewidth = 0.7) + geom_point(size = 1.6) +
   geom_errorbar(aes(ymin = mae_true - Z95 * mae_true_mcse, ymax = mae_true + Z95 * mae_true_mcse), width = 0.15) +
-  facet_wrap(~ model, ncol = 5, labeller = WL) + scale_colour_manual(values = FAM_COL, name = NULL) +
-  labs(x = "Training trial size n", y = "Difference in mean |S_hat - S_true| vs Cox PH\n(below 0 = more accurate)") + th
-save(f1, "fig1_accuracy_by_n", 6.5, 5.6)
+  scale_colour_manual(values = FAM_COL, name = NULL) +
+  labs(x = "Training trial size n", y = "Difference in mean |S_hat - S_true| vs Cox PH\n(below 0 = more accurate)") +
+  th + sq(p1d$model)
+save(f1, "fig1_accuracy_by_n", 6.5, 7.8)
 
 # ---- Fig 2: learner x metric biplot, rank agreement per cell ----------------
 # metrics sign-flipped so every arrow points to better performance
@@ -142,19 +144,21 @@ save(f3, "fig3_model_selection", 6.5, 3.6)
 p4 <- pdiff(W$n == 200 & W$cens == 0.3 & W$beta_trt == -0.4 & W$hazard %in% c("const", "nph"), "stress",
             "benefit_rmse")
 write.csv(p4, file.path(OUT, "fig4_data.csv"), row.names = FALSE)
+p4 <- add_ref(p4, "stress", "benefit_rmse")  # plot only, not in fig4_data.csv
 BL <- "Matched base scenarios"
 p4$stress <- factor(c(none = BL, nle = "Non-linear effects", tve = "Time-varying effect",
                       censdep = "Dependent censoring")[p4$stress],
                     c(BL, "Non-linear effects", "Time-varying effect", "Dependent censoring"))
-o4 <- with(p4[p4$stress == BL, ], lab(learner)[order(benefit_rmse)])
-p4$model <- factor(lab(p4$learner), rev(o4)); p4$family <- fam(p4$learner)
-f4 <- ggplot(p4, aes(benefit_rmse, model, colour = family)) + geom_vline(xintercept = 0, linewidth = 0.4) +
-  geom_errorbar(aes(xmin = benefit_rmse - Z95 * benefit_rmse_mcse, xmax = benefit_rmse + Z95 * benefit_rmse_mcse),
-                width = 0, orientation = "y") + geom_point(size = 2) + facet_wrap(~ stress, nrow = 1) +
-  scale_x_continuous(breaks = scales::breaks_pretty(3)) +
+p4$model <- mf(p4$learner, LABR); p4$family <- fam(p4$learner)
+# the x axis lists separate scenarios: points and intervals, not joined by lines
+f4 <- ggplot(p4, aes(stress, benefit_rmse, colour = family)) + geom_hline(yintercept = 0, linewidth = 0.4) +
+  geom_errorbar(aes(ymin = benefit_rmse - Z95 * benefit_rmse_mcse, ymax = benefit_rmse + Z95 * benefit_rmse_mcse),
+                width = 0.15) + geom_point(size = 1.6) +
+  scale_x_discrete(labels = setNames(c("Base", "Non-linear", "Time-varying", "Dep. cens."), levels(p4$stress))) +
   scale_colour_manual(values = FAM_COL, name = NULL) +
-  labs(x = "Difference in benefit RMSE vs Cox PH (left = better)", y = NULL) + th
-save(f4, "fig4_stress_benefit", 6.5, 4.2)
+  labs(x = NULL, y = "Difference in benefit RMSE vs Cox PH\n(below 0 = better)") + th + sq(p4$model) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 7))
+save(f4, "fig4_stress_benefit", 6.5, 8.1)
 
 # ---- Fig 5: treatment rules -------------------------------------------------
 # prostate core scenarios only: in PBC the headroom is zero (Appendix A)
@@ -166,18 +170,17 @@ p5$gain_mcse <- mapply(function(l, b) { i <- W5$learner == l & W5$beta_trt == b 
 hr <- rd("true_benefit_spread.csv")
 hr <- aggregate(headroom ~ beta_trt, hr[hr$dataset == "prostate" & hr$cens == 0.3, ], mean)
 write.csv(merge(p5, hr), file.path(OUT, "fig5_data.csv"), row.names = FALSE)
-p5$model <- factor(lab(p5$learner), lab(t1$learner[order(-t1$policy_regret)])); p5$family <- fam(p5$learner)
-EF <- function(b) factor(paste("Log HR =", b), paste("Log HR =", c(0, -0.4, 0.8)))
-p5$effect <- EF(p5$beta_trt); hr$effect <- EF(hr$beta_trt)
-f5 <- ggplot(p5, aes(policy_gain * 100, model, colour = family)) + geom_vline(xintercept = 0, linewidth = 0.4) +
-  geom_vline(data = hr, aes(xintercept = headroom * 100), linetype = 2, colour = "grey40") +
-  geom_errorbar(aes(xmin = 100 * (policy_gain - Z95 * gain_mcse), xmax = 100 * (policy_gain + Z95 * gain_mcse)),
-                width = 0, orientation = "y") +
-  geom_point(size = 2) + facet_wrap(~ effect, nrow = 1) + scale_colour_manual(values = FAM_COL, name = NULL) +
-  labs(x = paste("Gain of the rule over the better of treat-all and treat-none (points of survival at t*)",
-                 "Dashed line: headroom, the largest gain any rule can have", sep = "\n"),
-       y = NULL) + th
-save(f5, "fig5_policy", 6.5, 4)
+p5$model <- mf(p5$learner); p5$family <- fam(p5$learner)
+EF <- function(b) factor(b, c(-0.4, 0, 0.8))
+p5$effect <- EF(p5$beta_trt)  # headroom: in fig5_data.csv, not drawn
+f5 <- ggplot(p5, aes(effect, policy_gain * 100, colour = family)) + geom_hline(yintercept = 0, linewidth = 0.4) +
+  geom_errorbar(aes(ymin = 100 * (policy_gain - Z95 * gain_mcse), ymax = 100 * (policy_gain + Z95 * gain_mcse)),
+                width = 0.15) +
+  geom_point(size = 1.6) + scale_x_discrete(limits = levels(p5$effect)) +
+  scale_colour_manual(values = FAM_COL, name = NULL) +
+  labs(x = "Treatment log HR",
+       y = "Gain over the better of treat-all and treat-none\n(points of survival at t*)") + th + sq(p5$model)
+save(f5, "fig5_policy", 6.5, 7.8)
 
 # ---- Table 2: selection metrics, core (+ crossing hazards) and full design ----
 tab2 <- function(S) {

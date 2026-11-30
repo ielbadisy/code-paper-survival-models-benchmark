@@ -1,10 +1,12 @@
 # armA-rct/dca-res.R -- treatment decision curves of the simulation (core scenarios, n = 200, 30% censoring):
 # gain of "treat if predicted benefit > delta" over the better of treat-all and treat-none, against the
 # optimal rule 1{b > delta} (headroom). Averaged over the four hazard shapes.
-# In: results/dca_raw.rds (dca-run.R). Out: results/figures_v2_90reps/figD_dca.{pdf,png}, dca_data.csv
+# In: results/dca_raw.rds (dca-run.R). Out: results/figures_v2_90reps/figD_dca.{pdf,png} (all learners),
+#     figD_dca_{pbc,prostate}.{pdf,png} (one panel per learner), dca_data.csv
 # Run from armA-rct/:  Rscript dca-res.R
 source("../R/res-utils.R")
 OUT <- "results/figures_v2_90reps"
+# LAB below: the learners highlighted in figD_dca
 LAB <- c(optimal = "Optimal rule (headroom)", coxph = "Cox PH", cox_spec = "Cox, true form",
          glmnet = "Ridge/lasso Cox",
          bart = "BART", rpsurv_tve = "Royston-Parmar TVE", rsf = "Random survival forest",
@@ -36,3 +38,20 @@ f <- ggplot(a, aes(delta, 100 * value, group = learner)) + geom_hline(yintercept
        y = "Gain over the better of\ntreat-all and treat-none (points)") + th +
   guides(colour = guide_legend(nrow = 2))
 save(f, "figD_dca", 6.5, 5)
+
+# ---- one panel per learner, one figure per trial -------------------------------------------
+a$effect <- factor(a$beta_trt, c(-0.4, 0, 0.8))
+ECOL <- c("-0.4" = "#1B7837", "0" = "grey40", "0.8" = "#762A83")
+l <- a[a$learner != "optimal", ]; l$model <- mf(l$learner)
+for (k in c("pbc", "prostate")) {
+  fk <- ggplot(l[l$dataset == k, ], aes(delta, 100 * value, colour = effect)) +
+    geom_hline(yintercept = 0, linewidth = 0.4) +
+    geom_ribbon(aes(ymin = 100 * (value - 1.96 * mcse), ymax = 100 * (value + 1.96 * mcse), fill = effect),
+                alpha = 0.15, colour = NA) +
+    geom_line(linewidth = 0.7) + scale_x_continuous(breaks = c(0, 5, 10)) +
+    scale_colour_manual(values = ECOL, name = "Log HR") +
+    scale_fill_manual(values = ECOL, name = "Log HR") +
+    labs(x = expression("Cost of treatment " * delta * ", survival points at " * t^"*"),
+         y = "Gain over the better of treat-all and treat-none (points)") + th + sq(l$model)
+  save(fk, paste0("figD_dca_", k), 6.5, 7.8)
+}

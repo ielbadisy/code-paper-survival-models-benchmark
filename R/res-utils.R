@@ -23,6 +23,26 @@ th <- theme_bw(base_size = 9, base_family = "Helvetica") +
 wl <- function(x) sub("Royston-", "Royston-\n",
                        vapply(strwrap(x, 12, simplify = FALSE), paste, "", collapse = "\n"))
 WL <- as_labeller(wl)
+# fixed learner order in all figures: true form, regression, machine learning, ensemble, with similar
+# learners side by side (Cox models; Royston-Parmar; forests; BART and boosting; others). ACTG 175 has no
+# true form: there cox_int takes the first place, so the other learners keep the same panel everywhere
+ORD <- c("cox_spec", "cox_int", "coxph", "glmnet", "coxboost", "rpsurv", "rpsurv_tve",
+         "rsf", "orsf", "bart", "blackboost", "fastgbm", "xgboost", "survsvm", "densemlp", "nbsurv", "superlearner")
+stopifnot(setequal(ORD, names(LAB)))
+LAB0 <- LAB  # dca-res.R redefines LAB
+mf <- function(l, labels = LAB0) { o <- ORD[ORD %in% l]; factor(l, o, unname(labels[o])) }
+# common layout of the per-learner figures: 16 learners (column `model`), one square panel each, 4 x 4
+sq <- function(model) {
+  stopifnot(length(unique(model)) == 16)
+  list(facet_wrap(~ model, ncol = 4, labeller = WL), theme(aspect.ratio = 1))
+}
+# differences from Cox PH: add Cox PH itself (0 by construction, no interval) so that it has its own panel
+REF <- "Cox PH (reference)"
+add_ref <- function(d, by, m) {
+  z <- unique(d[by]); z$learner <- "coxph"; z[[m]] <- 0; z[[paste0(m, "_mcse")]] <- NA_real_
+  rbind(d, z[names(d)])
+}
+LABR <- replace(LAB0, "coxph", REF)
 save <- function(p, f, w, h) {
   ggsave(file.path(OUT, paste0(f, ".pdf")), p, width = w, height = h)
   ggsave(file.path(OUT, paste0(f, ".png")), p, width = w, height = h, dpi = 200, bg = "white")

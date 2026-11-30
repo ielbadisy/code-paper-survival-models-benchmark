@@ -2,8 +2,9 @@
 # Information S1, recomputed from the stored outputs (no simulation is rerun). Run from the
 # repository root: Rscript paper-numbers.R
 # Inputs:  armA-rct/results/ (sim_raw_v2_90reps.rds, sim_summary_v2_90reps.csv, design_v2_90reps.rds,
-#          tune_raw_v2{,_survsvm,_nbsurv}.rds, dgp_check.csv, figures_v2_90reps/*.csv, analysis_v2_90reps/*.csv),
-#          rmst_raw_30.rds, armB-real/results/ (raw_actg175_50splits.rds, rmst_actg175_50splits.rds,
+#          add_raw_v2_90reps.rds, tune_raw_v2{,_survsvm,_nbsurv}.rds,
+#          dgp_check.csv, figures_v2_90reps/*.csv, analysis_v2_90reps/*.csv,
+#          rmst_raw_30.rds), armB-real/results/ (raw_actg175_50splits.rds, rmst_actg175_50splits.rds,
 #          figures/*.csv), data-ref/, BART::ACTG175
 # Output:  results/paper_numbers.csv (quantity, value), one row per claim, in paper order.
 # Scale: errors, MSEs and correlations as proportions; policy gains and headroom in survival points
@@ -57,11 +58,14 @@ ib <- r[r$metric == "ibs", ]; fl <- ib[is.na(ib$value), ]
 se <- r[r$metric == "secs", ]; sl <- tapply(se$value, se$learner, mean)
 put(mcse_mae_max = max(m), mcse_mae_median = median(m), n_fail = nrow(fl), n_fits = nrow(ib),
     fail_n = fl$n, fail_cens = pts(fl$cens), fail_beta = fl$beta_trt,
-    secs_mean = mean(se$value[se$learner != "superlearner"]), secs_coxph = sl[["coxph"]], secs_bart = sl[["bart"]],
-    secs_sl = sl[["superlearner"]])
+    secs_mean = mean(se$value[!se$learner %in% c("superlearner", "survsvm", "nbsurv")]),  # main run only
+    secs_coxph = sl[["coxph"]], secs_bart = sl[["bart"]], secs_sl = sl[["superlearner"]],
+    secs_coxph_add = with(readRDS(paste0(A, "add_raw_v2_90reps.rds")),
+                          mean(value[metric == "secs" & learner == "coxph_check"])))
 v <- readRDS(paste0(A, "design_v2_90reps.rds"))$versions
 put(as.list(setNames(as.character(v), paste0("ver_", names(v)))))
-put(ver_add_survalis = readRDS(paste0(A, "design_v2_90reps.rds"))$versions_add[["survalis"]])
+va <- readRDS(paste0(A, "design_v2_90reps.rds"))$versions_add
+put(as.list(setNames(as.character(va), paste0("ver_add_", names(va)))))
 
 ## Methods: ACTG 175 -------------------------------------------------------------------------
 data(ACTG175, package = "BART")
@@ -74,7 +78,8 @@ put(actg_n0 = sum(a$trt == 0), actg_n1 = sum(a$trt == 1), actg_avg_ben = pts(dif
 ## Results: survival prediction --------------------------------------------------------------
 t1 <- rd(paste0(FG, "tab1_core.csv")); tf <- rd(paste0(FG, "tab1_full.csv"))
 for (l in c("cox_spec", "rpsurv_tve", "coxboost", "glmnet", "coxph", "rpsurv", "bart", "rsf", "densemlp",
-            "xgboost", "nbsurv")) out[[paste0("core_mae_", l)]] <- at(t1, l, "mae_true")
+            "xgboost", "nbsurv", "survsvm", "superlearner"))
+  out[[paste0("core_mae_", l)]] <- at(t1, l, "mae_true")
 put(rg("core_mae_mcse", t1$mae_true_mcse))
 rc <- r[r$metric == "mae_true" & r$stress == "none" & r$n == 200 & r$cens == 0.3, ]
 mh <- tapply(rc$value, list(rc$learner, rc$hazard), mean); dh <- sweep(mh, 2, mh["coxph", ])
@@ -82,7 +87,10 @@ put(rg("nph_gain_tve", -dh[c("cox_spec", "rpsurv_tve"), "nph"]),
     rg("other_gain_shrink", -dh[c("coxboost", "glmnet"), c("dec", "const", "inc")]),
     full_mae_coxboost = at(tf, "coxboost", "mae_true"), full_rank_coxboost = at(tf, "coxboost", "rank_pred"),
     full_mae_glmnet = at(tf, "glmnet", "mae_true"), full_rank_glmnet = at(tf, "glmnet", "rank_pred"),
-    full_mae_oracle = at(tf, "cox_spec", "mae_true"), full_rank_oracle = at(tf, "cox_spec", "rank_pred"))
+    full_mae_oracle = at(tf, "cox_spec", "mae_true"), full_rank_oracle = at(tf, "cox_spec", "rank_pred"),
+    full_rank_sl = at(tf, "superlearner", "rank_pred"), full_mae_sl = at(tf, "superlearner", "mae_true"),
+    full_rank_ben_bart = at(tf, "bart", "rank_benefit"),
+    full_rank_ben_sl = at(tf, "superlearner", "rank_benefit"))
 
 f1 <- rd(paste0(FG, "fig1_data.csv")); n1 <- f1[f1$n == 100, ]; n4 <- f1[f1$n == 400, ]
 put(n100_gain_coxboost = -at(n1, "coxboost", "mae_true"), n100_gain_glmnet = -at(n1, "glmnet", "mae_true"),
@@ -92,6 +100,9 @@ put(n100_gain_coxboost = -at(n1, "coxboost", "mae_true"), n100_gain_glmnet = -at
     n400_loss_orsf = at(n4, "orsf", "mae_true"),
     rg("n400_loss_mlp_rsf", at(n4, c("densemlp", "rsf"), "mae_true")),
     n400_loss_xgboost = at(n4, "xgboost", "mae_true"),
+    n100_gain_svm = -at(n1, "survsvm", "mae_true"), n100_gain_sl = -at(n1, "superlearner", "mae_true"),
+    n400_loss_svm = at(n4, "survsvm", "mae_true"), n400_gain_sl = -at(n4, "superlearner", "mae_true"),
+    n400_gain_oracle = -at(n4, "cox_spec", "mae_true"), n400_gain_rptve = -at(n4, "rpsurv_tve", "mae_true"),
     rsf_worse_all_n = sum(f1$mae_true[f1$learner == "rsf"] > 0))
 
 ## Results: choosing a learner from the data -------------------------------------------------
@@ -114,12 +125,15 @@ put(biplot_var2 = sum(bv$var_explained[1:2]), rg("cor_pred", cm[pr, pr][upper.tr
     rank_pred_coxboost = at(t1, "coxboost", "rank_pred"), rank_pred_glmnet = at(t1, "glmnet", "rank_pred"),
     rank_ben_coxboost = at(t1, "coxboost", "rank_benefit"),
     rank_ben_glmnet = at(t1, "glmnet", "rank_benefit"))
-for (l in c("bart", "rpsurv_tve", "cox_spec", "coxph", "rsf"))
+for (l in c("bart", "rpsurv_tve", "cox_spec", "coxph", "rsf", "survsvm", "superlearner"))
   out[[paste0("core_brmse_", l)]] <- at(t1, l, "benefit_rmse")
-mid <- t1$benefit_rmse[t1$rank_benefit %in% 4:11]
+mid <- t1$benefit_rmse[t1$rank_benefit %in% 6:13]
 put(n_brmse_mid = length(mid), rg("brmse_mid", mid), brmse_mcse_max = max(t1$benefit_rmse_mcse),
     cben_oracle = at(t1, "cox_spec", "benefit_cindex"), cben_bart = at(t1, "bart", "benefit_cindex"),
-    cben_coxph = at(t1, "coxph", "benefit_cindex"))
+    cben_coxph = at(t1, "coxph", "benefit_cindex"),
+    cben_sl = at(t1, "superlearner", "benefit_cindex"), cben_svm = at(t1, "survsvm", "benefit_cindex"),
+    cben_rptve = at(t1, "rpsurv_tve", "benefit_cindex"),
+    cben_min_is_nbsurv = as.numeric(t1$learner[which.min(t1$benefit_cindex)] == "nbsurv"))
 
 dl <- rd(paste0(AN, "decomp_learner.csv")); ds <- rd(paste0(AN, "decomp_share.csv"))
 dp <- dl[dl$dataset == "prostate", ]; db <- dl[dl$dataset == "pbc", ]; n0 <- ds[ds$beta_trt == 0, ]
@@ -130,21 +144,17 @@ put(decomp_r2_mean = mean(ds$r2_pe), rg("decomp_r2_null", tapply(n0$r2_pe, n0$da
 f2 <- rd(paste0(FG, "fig2b_medians.csv")); fn <- f2[f2$stress == "none", ]
 put(agree_neg = fn$rho_rmse[fn$beta_trt == -0.4], agree_pos = fn$rho_rmse[fn$beta_trt == 0.8],
     agree_null = fn$rho_rmse[fn$beta_trt == 0], rg("agree_stress", f2$rho_rmse[f2$stress != "none"]))
-for (l in c("coxph", "bart", "fastgbm", "orsf", "rsf"))
+for (l in c("coxph", "bart", "fastgbm", "orsf", "rsf", "survsvm", "superlearner"))
   out[[paste0("bslope_", l)]] <- at(t1, l, "benefit_cal_slope")
 
 f4 <- rd(paste0(FG, "fig4_data.csv")); st <- function(k) f4[f4$stress == k, ]
-T3 <- c("cox_spec", "bart", "rpsurv_tve")
-put(stress_none_oracle = -at(st("none"), "cox_spec", "benefit_rmse"),
-    stress_none_bart = -at(st("none"), "bart", "benefit_rmse"),
-    stress_none_rptve = -at(st("none"), "rpsurv_tve", "benefit_rmse"),
-    stress_none_top3 = sum(rank(st("none")$benefit_rmse)[match(T3, st("none")$learner)] <= 3),
-    stress_tve_oracle = -at(st("tve"), "cox_spec", "benefit_rmse"),
-    stress_tve_bart = -at(st("tve"), "bart", "benefit_rmse"),
-    stress_tve_rptve = -at(st("tve"), "rpsurv_tve", "benefit_rmse"),
-    rg("stress_nle_top3", -at(st("nle"), T3, "benefit_rmse")),
-    rg("stress_censdep_top3", -at(st("censdep"), T3, "benefit_rmse")),
-    rg("stress_rsf_loss", f4$benefit_rmse[f4$learner == "rsf" & f4$stress != "censdep"]))
+T5 <- c("cox_spec", "bart", "rpsurv_tve", "superlearner", "survsvm")
+for (k in c("none", "tve", "nle", "censdep")) {
+  z <- st(k); g5 <- setNames(-at(z, T5, "benefit_rmse"), c("oracle", "bart", "rptve", "sl", "svm"))
+  names(g5) <- paste0("stress_", k, "_", names(g5)); out <- c(out, as.list(g5))
+  out[[paste0("stress_", k, "_n_top5")]] <- sum(rank(z$benefit_rmse)[match(T5, z$learner)] <= 5)
+  out[[paste0("stress_", k, "_next")]] <- max(-z$benefit_rmse[!z$learner %in% T5]) }
+put(rg("stress_rsf_loss", f4$benefit_rmse[f4$learner == "rsf" & f4$stress != "censdep"]))
 
 ## Results: treatment rules ------------------------------------------------------------------
 pg <- r[r$metric == "policy_gain" & r$dataset == "pbc", ]
@@ -158,6 +168,8 @@ put(pbc_gain_max = max(pg$value, na.rm = TRUE), headroom_null = pts(hd[["0"]]),
     pos_n_gain_01 = sum(be(0.8)$policy_gain > 0.001),
     pos_gain_oracle = pts(at(be(0.8), "cox_spec", "policy_gain")),
     regret_oracle = at(t1, "cox_spec", "policy_regret"), regret_bart = at(t1, "bart", "policy_regret"),
+    null_gain_sl = pts(at(be(0), "superlearner", "policy_gain")),
+    regret_sl = at(t1, "superlearner", "policy_regret"),
     regret_max = max(t1$policy_regret),
     regret_max_is_blackboost = as.numeric(t1$learner[which.max(t1$policy_regret)] == "blackboost"))
 
@@ -171,6 +183,8 @@ oth <- dc[dc$dataset == "prostate" & !dc$learner %in% c("optimal", "cox_spec", "
 put(dca_pbc_opt0 = pts(op$value[op$delta == 0]), dca_pbc_opt_max = pts(max(op$value)), dca_pbc_opt_at = dx,
     dca_pbc_rptve = at8("rpsurv_tve"), dca_pbc_oracle = at8("cox_spec"),
     rg("dca_pbc_loss_coxph_glmnet", -c(at8("coxph"), at8("glmnet"))),
+    dca_pbc_svm = at8("survsvm"), dca_pbc_bart = at8("bart"), dca_pbc_sl = at8("superlearner"),
+    dca_pbc_n_gain = sum(dc$value[dc$dataset == "pbc" & dc$delta == dx & dc$learner != "optimal"] > 0),
     dca_pro_opt_max = pts(max(oq$value)), dca_pro_opt_at = oq$delta[which.max(oq$value)],
     dca_pro_oracle_max = pts(max(dd("prostate", "cox_spec")$value)),
     dca_pro_bart_max = pts(max(dd("prostate", "bart")$value)), dca_pro_other_max = pts(max(oth$value)),
@@ -179,7 +193,7 @@ put(dca_pbc_opt0 = pts(op$value[op$delta == 0]), dca_pbc_opt_max = pts(max(op$va
 
 ## Results: ACTG 175 -------------------------------------------------------------------------
 x <- readRDS(paste0(B, "raw_actg175_50splits.rds"))$raw; ta <- rd(paste0(B, "figures/tab_actg175.csv"))
-nl <- rd(paste0(B, "figures/null_actg175.csv")); WORSE <- c("densemlp", "nbsurv", "cox_int")
+nl <- rd(paste0(B, "figures/null_actg175.csv")); WORSE <- c("densemlp", "nbsurv", "cox_int", "survsvm")
 mt <- function(k) tapply(x$value[x$metric == k], x$learner[x$metric == k], mean)
 ii <- mt("ibs"); ic <- mt("cindex"); good <- setdiff(names(ii), WORSE)
 isd <- tapply(x$value[x$metric == "ibs"], x$learner[x$metric == "ibs"], sd)
@@ -190,6 +204,7 @@ put(actg_km_ctrl = pts(km[1]), actg_km_trt = pts(km[2]),
     actg_ibs_gain_max = nl$ibs[1] - min(ii), rg("actg_ibs_sd", isd[good]), rg("actg_ibs_worse", ii[WORSE]),
     actg_rho_ibs_harrell = cor(rank(ii), rank(-ic), method = "spearman"),
     actg_rho_ibs_spread = cor(rank(ii), rank(-mt("benefit_spread")), method = "spearman"),
+    actg_cal_svm = at(ta, "survsvm", "cal_slope"),
     actg_rank_ibs_coxph = rank(ii)[["coxph"]], actg_rank_harrell_coxph = rank(-ic)[["coxph"]])
 
 BEN <- c("coxph", "rpsurv", "glmnet", "coxboost", "blackboost", "fastgbm", "xgboost")
@@ -198,6 +213,12 @@ qm <- tapply(q$value, list(q$learner, q$metric), mean)
 sp <- x[x$metric == "benefit_spread", ]; sp <- sp[order(sp$ID), ]; sx <- function(l) sp$value[sp$learner == l]
 cx <- ta[ta$learner == "cox_int", ]
 put(rg("actg_pred_ben", pts(c(qm[, 1], qm[, 2]))), rg("actg_bslope_reg", at(ta, BEN, "benefit_cal_slope")),
+    actg_bslope_rsf = at(ta, "rsf", "benefit_cal_slope"),
+    actg_bslope_orsf = at(ta, "orsf", "benefit_cal_slope"),
+    actg_bslope_sl = at(ta, "superlearner", "benefit_cal_slope"),
+    actg_bslope_svm = at(ta, "survsvm", "benefit_cal_slope"),
+    actg_bslope_bart = at(ta, "bart", "benefit_cal_slope"),
+    actg_bslope_fastgbm = at(ta, "fastgbm", "benefit_cal_slope"),
     actg_spread_rsf = pts(at(ta, "rsf", "benefit_spread")),
     actg_spread_orsf = pts(at(ta, "orsf", "benefit_spread")),
     actg_spread_coxph = pts(at(ta, "coxph", "benefit_spread")),
@@ -208,6 +229,9 @@ put(rg("actg_pred_ben", pts(c(qm[, 1], qm[, 2]))), rg("actg_bslope_reg", at(ta, 
 gd <- rd(paste0(B, "figures/dca_actg175.csv")); w <- tapply(gd$value, list(gd$learner, gd$x), mean)
 p8 <- gd$pos[gd$x == 8 & gd$learner %in% c("glmnet", "coxboost")]
 put(rg("actg_dca_reg_6_8", pts(w[REG5, as.character(6:8)])), actg_dca_pos8 = min(p8),
+    actg_dca_sl_max = pts(max(w["superlearner", ])), actg_dca_svm_min = pts(min(w["survsvm", ])),
+    actg_dca_svm_max = pts(max(w["survsvm", ])),
+    actg_dca_ml_max_not_nb = pts(max(w[setdiff(ML, "nbsurv"), ])),
     actg_dca_ml_max = pts(max(w[ML, ])),
     actg_dca_n_nonlosing_above12 = max(colSums(w[, as.numeric(colnames(w)) > 12] >= 0)),
     sim_brmse_rsf = at(t1, "rsf", "benefit_rmse"), sim_brmse_orsf = at(t1, "orsf", "benefit_rmse"),
@@ -226,6 +250,9 @@ lh <- tapply(lr, sub("^[a-z]+\\.([a-z]+)\\..*$", "\\1", names(lr)), mean)
 tr <- rm1("true_rank_agree", "hazard")
 put(rmst_reps = 30, rmst_lrank_all = cor(rS, rR, method = "spearman"), rmst_lrank_nph = lh[["nph"]],
     rg("rmst_lrank_ph", lh[names(lh) != "nph"]), rmst_top3_same = setequal(names(sort(rS))[1:3], names(sort(rR))[1:3]),
+    rmst_S_bart = rS[["bart"]], rmst_S_sl = rS[["superlearner"]],
+    rmst_R_bart = rR[["bart"]], rmst_R_sl = rR[["superlearner"]],
+    rmst_rank_rptve_S = rank(rS)[["rpsurv_tve"]], rmst_rank_rptve_R = rank(rR)[["rpsurv_tve"]],
     rg("rmst_red", 1 - rR / rS), rmst_true_agree_nph = tr[["nph"]], rmst_true_agree_ph_min = min(tr[names(tr) != "nph"]),
     rg("rmst_pat_agree", rm1("rank_agree", "hazard")))
 
@@ -235,7 +262,8 @@ sS <- tapply(x$value[x$metric == "benefit_cal_slope"], x$learner[x$metric == "be
 sR <- mr("rmst_cal_slope")[names(sS)]
 kr <- 12 * summary(survfit(Surv(time, cens) ~ trt, a), rmean = 2)$table[, "rmean"]
 qo <- sapply(1:5, function(q) median(xr$value[xr$metric == paste0("calR_obs_", q)], na.rm = TRUE))
-put(actg_rmst_diff = diff(unname(kr)), rg("actg_rmst_rank", mr("rank_agree")), rg("actg_rmst_rule", mr("rule_agree")),
+put(actg_rmst_diff = diff(unname(kr)), rg("actg_rmst_rank", mr("rank_agree")[names(sS) != "survsvm"]),
+    actg_rmst_rank_svm = mr("rank_agree")[["survsvm"]], rg("actg_rmst_rule", mr("rule_agree")),
     actg_rmst_n_closer = sum(abs(sR - 1) < abs(sS - 1)), actg_rmst_n = length(sS),
     rg("actg_rmst_qobs", qo), actg_rmst_qobs1 = qo[1], rg("actg_rmst_qobs_top", qo[2:5]))
 

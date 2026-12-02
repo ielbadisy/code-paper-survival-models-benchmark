@@ -1,7 +1,7 @@
 # Code and results: survival learners in randomised trial data
 
-Code and per-replicate results for "The best survival predictor is not the best benefit estimator: a neutral
-comparison of survival learners in randomised trials"
+Code and per-replicate results for "The best survival predictor is often not the best benefit estimator in
+randomised trials"
 (Imad El Badisy). Every table and figure of the paper and of Supporting Information S1 is produced
 from the files below.
 The same files are submitted as Supporting Information S2 of the paper.

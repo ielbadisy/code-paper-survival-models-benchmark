@@ -2,6 +2,7 @@
 # Prediction: cindex/auc/ibs/iae/ise over the time grid, brier/ece/survacc at t* (column k).
 # Benefit at t*: b(x) = S(t* | x, 1) - S(t* | x, 0), predicted by scoring each patient with trt = 1 and 0.
 suppressMessages({ library(survalis); library(survival) })
+if (packageVersion("survalis") != "2.4.6") stop("Run Rscript install-deps.R first (needs survalis 2.4.6)")
 metric_names <- c("cindex", "auc", "ibs", "iae", "ise", "brier", "ece", "survacc")
 truth_metric_names <- c("uno_c", "mae_true", "mae_true_tstar")
 

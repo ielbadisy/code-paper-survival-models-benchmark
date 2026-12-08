@@ -2,6 +2,7 @@
 # sim-run.R. Sourced from armA-rct/.
 
 suppressMessages({ library(survalis); library(survival); library(mcstatsim) })
+if (packageVersion("survalis") != "2.4.6") stop("Run Rscript install-deps.R first (needs survalis 2.4.6)")
 source("../R/dgp.R"); source("../R/metrics.R")
 options(rf.cores = 1L, mc.cores = 1L)
 

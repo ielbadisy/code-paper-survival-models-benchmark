@@ -1,5 +1,5 @@
 # armA-rct/fig-extra.R -- whole-design figures for the Arm A v2 run: heatmap of differences from
-# Cox PH over all scenario groups, nested loop plot of the 144 base cells (biplot is Fig 2A in fig-res.R).
+# Cox PH over all scenario groups, and distribution over the 144 base scenarios.
 # In: results/sim_raw_<tag>.rds. Out: results/figures_<tag>/fig{H,N}_*.{pdf,png}
 # Run from armA-rct/:  Rscript fig-extra.R [tag]
 
@@ -40,43 +40,19 @@ hl <- function(v, tt) ggplot(hd, aes(col, model, fill = pmax(pmin(.data[[v]], L)
   theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5, size = 7), panel.grid = element_blank(),
         strip.text = element_text(size = 7.5), panel.spacing = unit(2, "pt"),
         axis.text.y = element_text(colour = FAM_COL[as.integer(fam(ord))]))
-fH <- hl("mae_true_d", "A") /
-  hl("benefit_rmse_d", "B") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
+fH <- hl("mae_true_d", "A  Survival error") /
+  hl("benefit_rmse_d", "B  Benefit error (RMSE)") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
 save(fH, "figH_heatmap", 6.5, 7.5)
 
-# ---- Nested loop plot: 144 base cells ------------------------------------------------------
-b <- cm[cm$stress == "none", ]
-FO <- c("dataset", "hazard", "beta_trt", "cens", "n")
-b$hazard <- factor(b$hazard, names(HZ)); b$beta_trt <- factor(b$beta_trt, c(0, -0.4, 0.8))
-key <- unique(b[FO]); key <- key[do.call(order, key), ]; key$x <- seq_len(nrow(key))
-b <- merge(b, key, by = FO)
-SHOW <- c("coxph", "glmnet", "cox_spec", "bart", "rsf", "xgboost")
-SCOL <- setNames(c("black", "#2166AC", "#67A9CF", "#D6604D", "#B2182B", "#F4A582"), lab(SHOW))
-b$model <- factor(lab(b$learner), c(lab(SHOW), setdiff(lab(names(LAB)), lab(SHOW))))
-b$hi <- b$learner %in% SHOW
-# step lines for the design factors, drawn under the curves
-lv <- function(f) as.integer(factor(key[[f]], unique(sort(key[[f]]))))
-nl <- function(v, yl, tt) {
-  y0 <- min(b[[v]]); h <- diff(range(b[[v]])) * 0.05
-  st <- do.call(rbind, lapply(seq_along(FO), function(i) {
-    l <- lv(FO[i]); data.frame(x = key$x, y = y0 - h * (i * 2.2) + h * (l - 1) / max(l - 1, 1), f = FO[i])
-  }))
-  stl <- aggregate(y ~ f, st, min); stl$x <- -1
-  ggplot(b, aes(x, .data[[v]], group = model)) +
-    geom_step(data = b[!b$hi, ], colour = "grey80", linewidth = 0.3, direction = "mid") +
-    geom_step(data = b[b$hi, ], aes(colour = model), linewidth = 0.55, direction = "mid") +
-    geom_step(data = st, aes(x, y, group = f), inherit.aes = FALSE, linewidth = 0.4, direction = "mid") +
-    geom_text(data = stl, aes(x, y, label = c(dataset = "Trial: PBC, prostate",
-                                               hazard = "Hazard: decr., const., incr., crossing",
-                                               beta_trt = "Log HR: 0, -0.4, 0.8", cens = "Censoring: 30%, 60%",
-                                               n = "n: 100, 200, 400")[f]),
-              inherit.aes = FALSE, hjust = 1, vjust = 0.2, size = 2.4) +
-    scale_colour_manual(values = SCOL, name = NULL) + scale_x_continuous(expand = expansion(add = c(56, 1))) +
-    scale_y_continuous(breaks = function(l) pretty(c(0, l[2]))) +
-    labs(x = "Scenario (144 base scenarios, nested as in the steps below the curves)", y = yl, title = tt) + th +
-    theme(axis.text.x = element_blank(), panel.grid.major.x = element_blank())
-}
-fN <- nl("mae_true", "Mean error against the truth", "A") /
-  nl("benefit_rmse", "Benefit RMSE", "B") + plot_layout(guides = "collect") &
-  theme(legend.position = "bottom")
-save(fN, "figN_nested_loop", 6.5, 7.5)
+# ---- every base scenario: one dot each, difference from Cox PH, all learners ------------------
+b <- cm[cm$stress == "none" & cm$learner != "coxph", ]
+b$model <- factor(lab(b$learner), lab(ord)); b$family <- fam(b$learner)
+sp <- function(v, xl, tt) ggplot(b, aes(.data[[v]], model, colour = family)) + geom_vline(xintercept = 0, linewidth = 0.4) +
+  geom_point(position = position_jitter(height = 0.22, width = 0, seed = 1), size = 0.5, alpha = 0.5) +
+  stat_summary(fun = median, geom = "crossbar", width = 0.75, linewidth = 0.35, colour = "black") +
+  scale_colour_manual(values = FAM_COL, name = NULL, guide = guide_legend(override.aes = list(size = 2, alpha = 1))) +
+  labs(x = xl, y = NULL, title = tt) + th
+fN <- sp("mae_true_d", "Survival error minus that of Cox PH", "A  Survival prediction") +
+  (sp("benefit_rmse_d", "Benefit error (RMSE) minus that of Cox PH", "B  Benefit") + theme(axis.text.y = element_blank())) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+save(fN, "figN_scenarios", 6.5, 5)

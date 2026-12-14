@@ -1,7 +1,7 @@
 # armB-real/actg175-res.R -- tables and figures for the ACTG 175 illustration.
 # In: results/raw_actg175_<n>splits.rds (actg175-run.R eval)
 # Out: results/figures/tab_actg175.csv, fig6_actg175_km, fig7_actg175_metrics, fig8_actg175_calibration,
-#      fig9_actg175_benefit_calibration (.pdf/.png)
+#      fig9_actg175_benefit_calibration, fig_actg175_panels (main text) (.pdf/.png)
 # Run from armB-real/:  Rscript actg175-res.R [splits]
 
 source("../R/res-utils.R")
@@ -88,3 +88,22 @@ f6 <- ggplot(kd, aes(t, s, colour = arm)) + geom_step(linewidth = 0.6) +
   scale_colour_manual(values = setNames(c("grey45", "#1B7837"), ARM), name = NULL) +
   coord_cartesian(ylim = c(0.4, 1)) + labs(x = "Years since randomisation", y = "Event-free survival") + th
 save(f6, "fig6_actg175_km", 5, 3.4)
+
+# ---- main text: average effect, survival and benefit calibration, the six KEY learners in B and C ----
+six <- function(d, k, xl, yl, tt) ggplot(d[d$learner %in% KEY, ],
+                                         aes(k * pred, k * obs, colour = family, fill = family)) +
+  geom_abline(slope = 1, intercept = 0, colour = "grey50", linetype = 2) +
+  geom_ribbon(aes(ymin = k * lo, ymax = k * hi), alpha = 0.15, colour = NA) + geom_line(linewidth = 0.7) +
+  geom_point(size = 1.1) + facet_wrap(~ model, nrow = 1, labeller = WL) +
+  scale_colour_manual(values = FAM_COL, name = NULL) + scale_fill_manual(values = FAM_COL, name = NULL) +
+  labs(x = xl, y = yl, title = tt) + th + theme(aspect.ratio = 1)
+pB <- six(cs, 100, "Predicted event-free survival at 2 years (%)", "Observed (%)", "B  Survival calibration") +
+  coord_cartesian(xlim = c(40, 100), ylim = c(40, 100)) + scale_x_continuous(breaks = c(50, 75, 100))
+pC <- six(cb, 100, "Predicted benefit at 2 years (points)", "Observed (points)", "C  Benefit calibration") +
+  geom_hline(yintercept = 0, linewidth = 0.3) + coord_cartesian(xlim = c(-5, 35), ylim = c(-5, 35))
+pA <- f6 + labs(title = "A  Average effect of treatment") +
+  annotate("text", x = 3.35, y = c(0.56, 0.84), label = ARM, hjust = 1, size = 2.8,
+           colour = c("grey45", "#1B7837")) +
+  theme(legend.position = "none")
+save(pA / (pB + theme(legend.position = "none")) / (pC + theme(strip.text = element_blank())) +
+       plot_layout(heights = c(1.5, 1, 1)), "fig_actg175_panels", 7, 5.9)

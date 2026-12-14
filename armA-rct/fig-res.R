@@ -1,5 +1,5 @@
 # armA-rct/fig-res.R -- paper figures and tables for the Arm A v2 run (90 eval reps).
-# Main text uses the core design (n = 200, 30% censoring, 24 base scenarios); Fig 1 adds n, Fig 4 the
+# Main text uses the core design (n = 200, 30% censoring, 24 base scenarios); S1 Fig 14 adds n, S1 Fig 15 the
 # stressors against their matched base scenarios. Full-design tables (*_full.csv) go to S1.
 # In: results/sim_raw_<tag>.rds, results/analysis_<tag>/*.csv (from explore-res.R)
 # Out: results/figures_<tag>/fig{1..5}.{pdf,png}, tab1_core.csv, tab1_full.csv, tab2_core.csv, tab2_full.csv,
@@ -29,7 +29,7 @@ pdiff <- function(keep, by, m) {
   }))
 }
 
-# ---- Table 1: overall performance (mean over cells; slopes as median) ------
+# ---- Table 2: overall performance (mean over cells; slopes as median) ------
 M1 <- c("mae_true", "ibs", "cindex", "dwrange", "benefit_rmse", "benefit_cindex", "policy_regret", "secs")
 tab1 <- function(V) {
   cm <- aggregate(V[M1], V[c(cell, "learner")], mean, na.rm = TRUE)
@@ -57,7 +57,7 @@ cm$rank_pred <- ave(cm$mae_true, cm$cens, FUN = rank)
 cm$rank_benefit <- ave(cm$benefit_rmse, cm$cens, FUN = rank)
 write.csv(cm, file.path(OUT, "tab_cens.csv"), row.names = FALSE)
 
-# ---- Fig 1: accuracy vs truth relative to Cox PH, by training size ---------
+# ---- S1 Fig 14: accuracy vs truth relative to Cox PH, by training size ---------
 p1d <- pdiff(W$stress == "none" & W$cens == 0.3, "n", "mae_true")
 write.csv(p1d, file.path(OUT, "fig1_data.csv"), row.names = FALSE)
 p1d <- add_ref(p1d, "n", "mae_true")  # plot only, not in fig1_data.csv
@@ -67,11 +67,11 @@ f1 <- ggplot(p1d, aes(factor(n), mae_true, group = model, colour = family)) +
   geom_line(linewidth = 0.7) + geom_point(size = 1.6) +
   geom_errorbar(aes(ymin = mae_true - Z95 * mae_true_mcse, ymax = mae_true + Z95 * mae_true_mcse), width = 0.15) +
   scale_colour_manual(values = FAM_COL, name = NULL) +
-  labs(x = "Training trial size n", y = "Difference in mean |S_hat - S_true| vs Cox PH\n(below 0 = more accurate)") +
+  labs(x = "Training trial size n", y = "Survival error minus that of Cox PH\n(below 0: better than Cox PH)") +
   th + sq(p1d$model)
 save(f1, "fig1_accuracy_by_n", 6.5, 7.8)
 
-# ---- Fig 2: learner x metric biplot, rank agreement per cell ----------------
+# ---- S1 Fig 17: learner x metric biplot ----------------
 # metrics sign-flipped so every arrow points to better performance
 SIGN <- c(mae_true = -1, ibs = -1, cindex = 1, uno_c = 1, dwrange = -1, benefit_rmse = -1,
           benefit_cindex = 1, policy_regret = -1)
@@ -85,14 +85,14 @@ pc <- prcomp(Z); ve <- pc$sdev^2 / sum(pc$sdev^2)
 write.csv(data.frame(axis = seq_along(ve), var_explained = round(ve, 3)), file.path(OUT, "biplot_variance.csv"),
           row.names = FALSE)
 sc <- data.frame(pc$x[, 1:2], learner = rownames(Z))
-sc$model <- ifelse(sc$learner == "cox_spec", "Cox, true form (oracle)", lab(sc$learner))
+sc$model <- lab(sc$learner)
 sc$family <- fam(sc$learner)
 ld <- data.frame(pc$rotation[, 1:2] * max(abs(sc[1:2])) / max(abs(pc$rotation[, 1:2])) * 0.9,
                  metric = ML[rownames(pc$rotation)])
 ld$type <- ifelse(grepl("^benefit|policy", rownames(pc$rotation)), "Benefit", "Prediction")
 tx <- rbind(data.frame(x = sc$PC1, y = sc$PC2, label = sc$model, col = FAM_COL[as.integer(sc$family)]),
             data.frame(x = ld$PC1 * 1.05, y = ld$PC2 * 1.05, label = ld$metric, col = "grey20"))
-f2a <- ggplot() + geom_hline(yintercept = 0, colour = "grey85") + geom_vline(xintercept = 0, colour = "grey85") +
+fb <- ggplot() + geom_hline(yintercept = 0, colour = "grey85") + geom_vline(xintercept = 0, colour = "grey85") +
   geom_segment(data = ld, aes(0, 0, xend = PC1, yend = PC2, linetype = type), colour = "grey35",
                arrow = arrow(length = unit(5, "pt"))) +
   geom_point(data = sc, aes(PC1, PC2, colour = family), size = 2.4) +
@@ -104,7 +104,24 @@ f2a <- ggplot() + geom_hline(yintercept = 0, colour = "grey85") + geom_vline(xin
   scale_x_continuous(expand = expansion(mult = c(0.12, 0.05))) +
   scale_linetype_manual(values = c(Benefit = 1, Prediction = 2), name = NULL) + coord_equal() +
   labs(x = sprintf("Axis 1 (%.0f%%)", 100 * ve[1]), y = sprintf("Axis 2 (%.0f%%)", 100 * ve[2]),
-       title = "A") + th
+       title = NULL) + th
+save(fb, "figS_biplot", 6.5, 5.4)
+
+# ---- Fig 2: (A) rank of each learner for prediction and for benefit, (B) rank agreement per scenario ----
+rk <- rbind(data.frame(t1[c("model", "learner")], x = 1, rank = t1$rank_pred),
+            data.frame(t1[c("model", "learner")], x = 2, rank = t1$rank_benefit))
+rk$family <- fam(rk$learner)
+f2a <- ggplot(rk, aes(x, rank, group = learner, colour = family)) + geom_line(linewidth = 0.7) +
+  geom_point(size = 2) +
+  geom_text(aes(x = x + ifelse(x == 1, -0.04, 0.04), hjust = ifelse(x == 1, 1, 0),
+                label = ifelse(x == 1, paste0(model, "  ", rank), paste0(rank, "  ", model))),
+            size = 2.9, show.legend = FALSE) +
+  scale_colour_manual(values = FAM_COL, name = NULL) + scale_y_reverse(breaks = NULL) +
+  scale_x_continuous(breaks = 1:2, labels = c("Rank for survival prediction", "Rank for benefit"),
+                     limits = c(0.45, 2.55), position = "top") +
+  labs(x = NULL, y = NULL, title = "A  Rank of each learner (1 = best)") + th +
+  theme(panel.grid = element_blank(), panel.border = element_blank(), axis.ticks = element_blank(),
+        axis.text.x = element_text(size = 9, face = "bold", colour = "black"))
 pb <- rd("pred_vs_benefit_rank_cor.csv"); pb <- pb[is_core(pb) | pb$stress != "none", ]
 write.csv(aggregate(rho_rmse ~ beta_trt + stress, pb, median), file.path(OUT, "fig2b_medians.csv"),
           row.names = FALSE)
@@ -116,12 +133,12 @@ f2b <- ggplot(pb, aes(scenario, rho_rmse)) + geom_hline(yintercept = 0, linewidt
   geom_point(aes(colour = dataset), position = position_jitter(width = 0.12, seed = 1), size = 1.8) +
   scale_colour_manual(values = c(pbc = "#1B9E77", prostate = "#7570B3"), labels = c("PBC", "Prostate"),
                       name = NULL) +
-  labs(x = NULL, y = "Spearman rho across the learners\n(prediction rank vs benefit rank, per scenario)",
-       title = "B") +
+  labs(x = NULL, y = "Agreement between prediction\nand benefit ranks (Spearman)",
+       title = "B  How far the two rankings agree, in each scenario") +
   th + theme(axis.text.x = element_text(angle = 25, hjust = 1))
-save(f2a / f2b + plot_layout(heights = c(1.6, 1)), "fig2_prediction_vs_benefit", 6.5, 8.6)
+save(f2a / f2b + plot_layout(heights = c(1.7, 1)), "fig2_prediction_vs_benefit", 6.5, 7.4)
 
-# ---- Fig 3: model selection by data metric ---------------------------------
+# ---- Fig 1: model selection by data metric ---------------------------------
 sr <- rd("selection_raw.csv")
 sc <- sr[is_core(sr), ]; gc <- do.call(paste, sc[cell])
 s3 <- aggregate(cbind(rho, mae_loss, ben_loss) ~ by + hazard, sc, mean)
@@ -136,20 +153,20 @@ s3$hazard <- factor(c(dec = "Decreasing", const = "Constant", inc = "Increasing"
                     c("Decreasing", "Constant", "Increasing", "Non-PH (crossing)"))
 MCOL <- c("IBS" = "#1B7837", "Decision-weighted loss" = "#5AAE61", "Uno C" = "#C2A5CF", "Harrell C" = "#762A83")
 dg <- position_dodge(width = 0.3)
-g3 <- function(y, yl, tt) ggplot(s3, aes(hazard, .data[[y]], colour = metric, group = metric)) +
+g3 <- function(y, yl, tt) ggplot(s3, aes(hazard, .data[[y]], colour = metric, shape = metric, group = metric)) +
   geom_line(linewidth = 0.7, position = dg) + geom_point(size = 2.4, position = dg) +
   geom_errorbar(aes(ymin = .data[[y]] - Z95 * .data[[paste0(y, "_mcse")]],
                     ymax = .data[[y]] + Z95 * .data[[paste0(y, "_mcse")]]), width = 0.2, position = dg) +
-  scale_colour_manual(values = MCOL, name = "Selection metric") +
-  scale_x_discrete(labels = function(x) sub(" (", "\n(", x, fixed = TRUE)) +
+  scale_colour_manual(values = MCOL, name = "Metric") + scale_shape_manual(values = c(16, 17, 15, 18), name = "Metric") +
+  scale_x_discrete(labels = function(x) sub("Non-PH (crossing)", "Crossing", x, fixed = TRUE)) +
   labs(x = "Baseline hazard shape", y = yl, title = tt) + th
-f3 <- g3("rho", "Spearman rho with true accuracy", "A") +
-  g3("mae_loss", "Excess error of the picked learner\nvs the truly best one",
-     "B") +
+f3 <- g3("rho", "Spearman correlation with the true ranking\n(higher is better)", "A  Does the metric rank learners well?") +
+  g3("mae_loss", "Excess error of the learner it picks\n(lower is better)",
+     "B  What does following it cost?") +
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
 save(f3, "fig3_model_selection", 6.5, 3.6)
 
-# ---- Fig 4: robustness under stress (benefit RMSE vs Cox PH) ---------------
+# ---- S1 Fig 15: robustness under stress (benefit RMSE vs Cox PH) ---------------
 # base = the 4 scenarios the stressors are layered on (n 200, 30% cens, beta -0.4, const/crossing)
 p4 <- pdiff(W$n == 200 & W$cens == 0.3 & W$beta_trt == -0.4 & W$hazard %in% c("const", "nph"), "stress",
             "benefit_rmse")
@@ -166,7 +183,7 @@ f4 <- ggplot(p4, aes(stress, benefit_rmse, colour = family)) + geom_hline(yinter
                 width = 0.15) + geom_point(size = 1.6) +
   scale_x_discrete(labels = setNames(c("Base", "Non-linear", "Time-varying", "Dep. cens."), levels(p4$stress))) +
   scale_colour_manual(values = FAM_COL, name = NULL) +
-  labs(x = NULL, y = "Difference in benefit RMSE vs Cox PH\n(below 0 = better)") + th + sq(p4$model) +
+  labs(x = NULL, y = "Benefit error (RMSE) minus that of Cox PH\n(below 0: better than Cox PH)") + th + sq(p4$model) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 7))
 save(f4, "fig4_stress_benefit", 6.5, 8.1)
 
@@ -192,7 +209,7 @@ f5 <- ggplot(p5, aes(effect, policy_gain * 100, colour = family)) + geom_hline(y
        y = "Gain over the better of treat-all and treat-none\n(points of survival at t*)") + th + sq(p5$model)
 save(f5, "fig5_policy", 6.5, 7.8)
 
-# ---- Table 2: selection metrics, core (+ crossing hazards) and full design ----
+# ---- S1 Tables 15 and 2: selection metrics, core (+ crossing hazards) and full design ----
 tab2 <- function(S) {
   t <- aggregate(cbind(rho, mae_loss, ben_loss) ~ by, S, mean); g <- do.call(paste, S[cell])
   m <- function(v) sapply(t$by, function(b) mcse(S[[v]][S$by == b], g[S$by == b]))

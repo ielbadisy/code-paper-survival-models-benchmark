@@ -114,7 +114,7 @@ put(n100_gain_coxboost = -at(n1, "coxboost", "mae_true"), n100_gain_glmnet = -at
 
 ## Results: choosing a learner from the data -------------------------------------------------
 t2 <- rd(paste0(FG, "tab2_core.csv")); b2 <- function(k, col) t2[[col]][t2$by == k]
-put(sel_rho_ibs = b2("ibs", "rho"), sel_loss_ibs = b2("ibs", "mae_loss"),
+put(sel_rho_ibs = b2("ibs", "rho"), sel_loss_ibs = b2("ibs", "mae_loss"), sel_ben_ibs = b2("ibs", "ben_loss"),
     sel_rho_harrell = b2("harrell_c", "rho"), sel_loss_harrell = b2("harrell_c", "mae_loss"),
     sel_rho_harrell_nph = b2("harrell_c", "rho_nph"), sel_loss_harrell_nph = b2("harrell_c", "loss_nph"),
     sel_ratio_nph = b2("harrell_c", "loss_nph") / b2("ibs", "loss_nph"),
@@ -319,6 +319,21 @@ put(actg_rmst_diff = diff(unname(kr)), rg("actg_rmst_rank", mr("rank_agree")[nam
     actg_rmst_rank_svm = mr("rank_agree")[["survsvm"]], rg("actg_rmst_rule", mr("rule_agree")),
     actg_rmst_n_closer = sum(abs(sR - 1) < abs(sS - 1)), actg_rmst_n = length(sS),
     rg("actg_rmst_qobs", qo), actg_rmst_qobs1 = qo[1], rg("actg_rmst_qobs_top", qo[2:5]))
+
+## Results: is the best predictor the best benefit estimator? (non-oracle learners, scenario means)
+sm <- s[s$learner != "cox_spec" & s$metric %in% c("mae_true", "benefit_rmse"), ]
+sm$sc <- with(sm, paste(dataset, hazard, beta_trt, n, cens, stress))
+tops <- function(d) {
+  w <- tapply(d$mean, list(d$sc, d$learner, d$metric), mean); P <- w[, , "mae_true"]; B <- w[, , "benefit_rmse"]
+  i <- apply(P, 1, which.min); ex <- B[cbind(seq_along(i), i)] / apply(B, 1, min) - 1
+  list(n = nrow(P), same = sum(i == apply(B, 1, which.min)), excess = mean(ex),
+       pred = rank(colMeans(P)), ben = rank(colMeans(B))) }
+cr <- sm[sm$stress == "none" & sm$n == 200 & sm$cens == 0.3, ]
+tc <- tops(cr); ta0 <- tops(cr[cr$beta_trt != 0, ]); tp0 <- tops(cr[cr$hazard != "nph", ]); tx <- tops(cr[cr$hazard == "nph", ])
+put(top_core_n = tc$n, top_core_same = tc$same, top_full_same = tops(sm)$same, top_core_excess_effect = ta0$excess,
+    ph_n = tp0$n, ph_glmnet_pred = tp0$pred[["glmnet"]], ph_glmnet_ben = tp0$ben[["glmnet"]],
+    ph_sl_pred = tp0$pred[["superlearner"]], ph_sl_ben = tp0$ben[["superlearner"]],
+    nph_rptve_pred = tx$pred[["rpsurv_tve"]], nph_rptve_ben = tx$ben[["rpsurv_tve"]])
 
 ## Discussion --------------------------------------------------------------------------------
 ps <- rd(paste0(AN, "paired_vs_coxph_stress.csv")); ps <- ps[ps$stress != "none", ]

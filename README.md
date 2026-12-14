@@ -32,25 +32,25 @@ The same files are submitted as Supporting Information S2 of the paper.
   - `sim-res.R`: means, Monte Carlo standard errors, ranks, failure rates and timing.
   - `explore-res.R`: paired differences from Cox PH, metric selection, prediction against benefit,
     policy value and true benefit spread (`results/analysis_v2_90reps/`).
-  - `fig-res.R`: Tables 2 and 3, Figures 1 to 4 and S1 Figure 3 (`fig5_policy`, in
+  - `fig-res.R`: Table 2, Figures 1 and 2, S1 Table 15 and S1 Figures 3, 14, 15 and 17 (in
     `results/figures_v2_90reps/`) on the 24 core scenarios (n = 200, 30% censoring), plus the
     full-design tables and the comparison of 30% and 60% censoring (`tab_cens.csv`) for S1. Medians of
     benefit slopes leave out the scenarios where the true benefit is zero for every patient. MCSEs treat
     the scenarios as fixed (`mcse` in `R/res-utils.R`).
-  - `fig-extra.R`: heatmap and nested loop plot of Supporting Information S1.
+  - `fig-extra.R`: heatmap and all-scenario plot (S1 Figures 1 and 2). Reduced figures always show the six
+    learners of `KEY` (`R/res-utils.R`), all others show every learner.
   - `decomp-run.R` and `decomp-res.R`: decomposition of benefit error into prediction error and
-    cross-arm correlation (30 replicates of the 24 base scenarios with n = 200, seed 3029).
+    similarity of the errors between arms (30 replicates of the 24 core scenarios, seed 3029; Table 3).
   - `dca-run.R` and `dca-res.R`: treatment decision curves against the truth (30 replicates of the
-    same 24 scenarios, seed 4031). They give Figure 5 (`figD_dca`) and S1 Figures 4 and 5.
+    same 24 scenarios, seed 4031). They give Figure 3 (`figD_dca`) and S1 Figures 4 and 5.
   - `km-res.R`: observed Kaplan-Meier curves by arm in the two reference trials (S1 Figure 10). They
     are for description only: the simulation draws new event times.
   - `rmst-run.R` and `rmst-res.R`: benefit on the secondary RMST scale, next to the $t^*$ scale, with the
     same fits and truth (30 replicates of the same 24 scenarios, seed 3029), and its S1 table and figure.
 - `armB-real/`: the ACTG 175 example. `actg175-run.R` tunes and evaluates on 2:1 splits,
-  `actg175-res.R` makes Table 4 and Figures 6 to 9, and `actg175-null.R` scores a Kaplan-Meier curve
+  `actg175-res.R` makes Table 4, Figure 4 and S1 Figures 11 to 13, and `actg175-null.R` scores a Kaplan-Meier curve
   without covariates on 50 splits that it draws in the same way (last row of Table 4).
-  `actg175-dca.R` computes the treatment and prognostic decision curves on the same splits, and `actg175-dca-res.R` draws Figure 10 and its
-  supplementary figure. `actg175-rmst.R` scores benefit on the RMST scale up to 2 years on the same
+  `actg175-dca.R` computes the treatment and prognostic decision curves on the same splits, and `actg175-dca-res.R` draws S1 Figures 6 and 16. `actg175-rmst.R` scores benefit on the RMST scale up to 2 years on the same
   splits, and `actg175-rmst-fig.R` draws its two S1 figures. The data are taken from the R package BART.
 - `paper-numbers.R`: every number quoted in the text of the paper and of Supporting Information S1,
   recomputed from the stored results (`results/paper_numbers.csv`). Run from the repository root.

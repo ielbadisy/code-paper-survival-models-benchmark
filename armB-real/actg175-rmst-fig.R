@@ -5,7 +5,7 @@
 source("../R/res-utils.R")
 OUT <- "results/figures"
 S <- readRDS("results/raw_actg175_50splits.rds")$raw; R <- readRDS("results/rmst_actg175_50splits.rds")$raw
-SC <- c("Survival at 2 years" = "grey60", "RMST up to 2 years" = "black")  # B, C use the family colours
+SC <- c("Survival at 2 years" = "grey60", "RMST up to 2 years" = "black")
 
 sl <- function(d, m, s) { d <- d[d$metric == m, ]
   a <- aggregate(value ~ learner, d, function(v) quantile(v, c(.25, .5, .75), na.rm = TRUE))
@@ -17,22 +17,9 @@ pA <- ggplot(p, aes(med, Learner, colour = scale)) +
   geom_vline(xintercept = c(0, 1), linetype = c(3, 2), colour = "grey50") +
   geom_pointrange(aes(xmin = lo, xmax = hi), size = 0.2, position = position_dodge(-0.6)) +
   scale_colour_manual(values = SC, name = NULL) + coord_cartesian(xlim = c(-0.7, 1.7)) +
-  labs(x = "Calibration slope (median, IQR)", y = NULL, tag = "A") + th
+  labs(x = "Calibration slope (median, IQR)", y = NULL) + th
 
-# quintile means over splits, one line per learner
-qc <- function(d, pp, po) { d <- d[grepl(paste0("^(", pp, "|", po, ")_"), d$metric), ]
-  a <- aggregate(value ~ learner + metric, d, median)
-  a$q <- sub(".*_", "", a$metric); a$what <- ifelse(startsWith(a$metric, pp), "pred", "obs")
-  w <- reshape(a[c("learner", "q", "what", "value")], idvar = c("learner", "q"), timevar = "what",
-               direction = "wide"); w$Family <- fam(w$learner); w }
-cp <- function(w, k, x, tg) ggplot(w, aes(k * value.pred, k * value.obs, group = learner, colour = Family)) +
-  geom_abline(linetype = 2, colour = "grey50") + geom_line(alpha = 0.5, linewidth = 0.4) +
-  geom_point(size = 0.6, alpha = 0.7) + scale_colour_manual(values = FAM_COL, name = NULL) +
-  labs(x = paste("Predicted", x), y = paste("Observed", x), tag = tg) + th
-pB <- cp(qc(S, "calB_pred", "calB_obs"), 100, "benefit (points)", "B")
-pC <- cp(qc(R, "calR_pred", "calR_obs"), 1, "benefit (months)", "C")
-save(pA + (pB / pC) + plot_layout(widths = c(1.2, 1), guides = "collect") & theme(legend.position = "bottom"),
-     "figS_actg175_rmst", 6.5, 5)
+save(pA + theme(legend.position = "bottom"), "figS_actg175_rmst", 5.5, 4.8)
 
 # RMST benefit calibration, one panel per learner: mean over splits and 10-90% band, as in fig 9
 d <- R[grepl("^calR_(pred|obs)_", R$metric), ]

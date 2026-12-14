@@ -2,7 +2,7 @@
 # plot theme, figure saving (pdf + png into OUT, set by the calling script).
 suppressMessages({ library(ggplot2); library(patchwork) })
 COX <- c("coxph", "cox_spec", "glmnet", "coxboost", "rpsurv", "rpsurv_tve", "cox_int")
-LAB <- c(coxph = "Cox PH", cox_spec = "Cox, true form", glmnet = "Ridge/lasso Cox", coxboost = "CoxBoost",
+LAB <- c(coxph = "Cox PH", cox_spec = "Oracle Cox", glmnet = "Penalised Cox", coxboost = "CoxBoost",
          rpsurv = "Royston-Parmar", rpsurv_tve = "Royston-Parmar TVE", nbsurv = "Naive Bayes",
          fastgbm = "GBM (fastgbm)", densemlp = "Neural net (MLP)", bart = "BART", xgboost = "XGBoost",
          rsf = "Random survival forest", orsf = "Oblique RSF", blackboost = "Tree boosting (mboost)",
@@ -11,6 +11,8 @@ FAM_COL <- c("Regression" = "#2166AC", "Machine learning" = "#D6604D", "Ensemble
 fam <- function(l) factor(ifelse(l %in% COX, "Regression", ifelse(l == "superlearner", "Ensemble", "Machine learning")),
                           names(FAM_COL))
 lab <- function(l) unname(LAB[l])
+# a figure shows all learners, or always these six: three regression, two machine learning, the ensemble
+KEY <- c("coxph", "glmnet", "rpsurv_tve", "rsf", "bart", "superlearner")
 # figures are saved at print size (6.5 in = text width), so base_size is the printed font size
 th <- theme_bw(base_size = 9, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
@@ -23,9 +25,9 @@ th <- theme_bw(base_size = 9, base_family = "Helvetica") +
 wl <- function(x) sub("Royston-", "Royston-\n",
                        vapply(strwrap(x, 12, simplify = FALSE), paste, "", collapse = "\n"))
 WL <- as_labeller(wl)
-# fixed learner order in all figures: true form, regression, machine learning, ensemble, with similar
+# fixed learner order in all figures: oracle, regression, machine learning, ensemble, with similar
 # learners side by side (Cox models; Royston-Parmar; forests; BART and boosting; others). ACTG 175 has no
-# true form: there cox_int takes the first place, so the other learners keep the same panel everywhere
+# oracle: there cox_int takes the first place, so the other learners keep the same panel everywhere
 ORD <- c("cox_spec", "cox_int", "coxph", "glmnet", "coxboost", "rpsurv", "rpsurv_tve",
          "rsf", "orsf", "bart", "blackboost", "fastgbm", "xgboost", "survsvm", "densemlp", "nbsurv", "superlearner")
 stopifnot(setequal(ORD, names(LAB)))
